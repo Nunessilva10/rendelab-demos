@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="bg" cx=".5" cy=".38" r=".72">
+      <stop offset="0" stop-color="#224f36"/>
+      <stop offset="1" stop-color="#140905"/>
+    </radialGradient>
+    <linearGradient id="bottle" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#a8f0c6"/>
+      <stop offset=".35" stop-color="#e8fff0"/>
+      <stop offset=".75" stop-color="#8de3b5"/>
+      <stop offset="1" stop-color="#4eb57e"/>
+    </linearGradient>
+    <linearGradient id="citrusGlass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f7ffcf" stop-opacity=".88"/>
+      <stop offset="1" stop-color="#87e892" stop-opacity=".78"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <ellipse cx="256" cy="434" rx="195" ry="38" fill="#00000077"/>
+  <!-- Generic 500ml sparkling lemon bottle (left) -->
+  <rect x="148" y="64" width="44" height="28" rx="6" fill="#27ae60"/>
+  <path d="M152 92 H188 L196 124 L232 162 V394 Q232 414 210 414 H130 Q108 414 108 394 V162 L144 124 Z" fill="url(#bottle)" stroke="#ffffffaa" stroke-width="3"/>
+  <!-- Clean citrus label band (generic H2O/Limoneto style, no brand) -->
+  <rect x="108" y="218" width="124" height="92" fill="#1e8449"/>
+  <path d="M108 262 Q170 240 232 262 V284 Q170 264 108 284 Z" fill="#d4ff33"/>
+  <circle cx="170" cy="264" r="24" fill="#fff" opacity=".2"/>
+  <!-- Bottle shine -->
+  <rect x="124" y="168" width="14" height="222" rx="7" fill="#ffffff" opacity=".45"/>
+  <!-- Sparkling glass with lemon & ice (right) -->
+  <path d="M274 166 H414 L394 410 H294 Z" fill="#ffffff18" stroke="#ffffff88" stroke-width="4"/>
+  <path d="M280 202 H408 L392 402 H296 Z" fill="url(#citrusGlass)"/>
+  <!-- Lemon slices inside -->
+  <circle cx="332" cy="290" r="32" fill="#f1c40f" stroke="#fff7c2" stroke-width="4"/>
+  <circle cx="332" cy="290" r="24" fill="#ffe45e"/>
+  <circle cx="366" cy="240" r="28" fill="#2ecc71" stroke="#dcffc2" stroke-width="4"/>
+  <circle cx="366" cy="240" r="20" fill="#82eb52"/>
+  <!-- Ice cubes -->
+  <rect x="302" y="200" width="38" height="36" rx="8" fill="#ffffff" opacity=".6" transform="rotate(-12 321 218)"/>
+  <rect x="342" y="330" width="36" height="34" rx="8" fill="#ffffff" opacity=".45" transform="rotate(14 360 347)"/>
+  <!-- Fizz bubbles -->
+  <g fill="#ffffff" opacity=".9">
+    <circle cx="315" cy="370" r="3.5"/><circle cx="350" cy="300" r="3"/><circle cx="380" cy="350" r="4"/>
+    <circle cx="326" cy="245" r="2.5"/><circle cx="378" cy="278" r="3"/><circle cx="298" cy="328" r="2.5"/>
+  </g>
+  <ellipse cx="344" cy="166" rx="70" ry="12" fill="none" stroke="#ffffffbb" stroke-width="4"/>
+</svg>
