@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#9C00CA" id="meta-theme-color">
+  <meta name="description" content="Checklist compartilhado entre a agência e o cliente para acompanhar as entregas do projeto.">
+  <title>Checklist de Projeto</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%239C00CA'/%3E%3Cpath d='M18 33l10 10 18-22' fill='none' stroke='white' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!--
+    Checklist de projeto compartilhado — site estático, sem build e sem framework.
+    A biblioteca @supabase/supabase-js@2 (CDN jsDelivr) é carregada sob demanda
+    pelo app.js somente quando SUPABASE_URL e SUPABASE_KEY estão preenchidas.
+  -->
+
+  <!-- Ícones em SVG (traço consistente, sem dependência externa). -->
+  <svg xmlns="http://www.w3.org/2000/svg" class="svg-sprite" aria-hidden="true" focusable="false">
+    <symbol id="icone-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="icone-check-circulo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5.5"/></symbol>
+    <symbol id="icone-circulo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/></symbol>
+    <symbol id="icone-relogio" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="icone-calendario" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></symbol>
+    <symbol id="icone-comentario" viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5Z"/></symbol>
+    <symbol id="icone-editar" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>
+    <symbol id="icone-excluir" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></symbol>
+    <symbol id="icone-mais" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="icone-atualizar" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></symbol>
+    <symbol id="icone-usuario" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+    <symbol id="icone-seta" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="icone-alerta" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+    <symbol id="icone-cadeado" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+    <symbol id="icone-historico" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="icone-agencia" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="3"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M2 13h20"/></symbol>
+    <symbol id="icone-cliente" viewBox="0 0 24 24"><path d="M6 7h12l1 14H5L6 7Z"/><path d="M9 7V5a3 3 0 0 1 6 0v2"/></symbol>
+    <symbol id="icone-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+    <symbol id="icone-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></symbol>
+  </svg>
+
+  <a class="pular-link" href="#app">Pular para o conteúdo</a>
+
+  <!-- Faixa exibida somente no modo demonstração (config.js vazio). -->
+  <div id="faixa-demo" class="faixa-demo" hidden>
+    <div class="faixa-demo-conteudo">
+      <p class="faixa-demo-mensagem">
+        <span class="faixa-demo-selo">Modo demonstração</span>
+        <span class="faixa-demo-texto">Dados fictícios salvos apenas neste navegador.</span>
+      </p>
+      <div class="faixa-demo-acoes">
+        <a id="demo-link-papel" class="faixa-demo-acao" href="index.html" hidden></a>
+        <button id="demo-reiniciar" class="faixa-demo-acao faixa-demo-acao--botao" type="button" hidden>Reiniciar dados</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- O app é montado aqui pelo app.js (estado inicial: carregando). -->
+  <main id="app" class="app" tabindex="-1" aria-busy="true">
+    <div class="tela-estado tela-carregando" role="status" aria-live="polite">
+      <span class="marca-carregando" aria-hidden="true">
+        <svg class="icone" aria-hidden="true" focusable="false"><use href="#icone-check"></use></svg>
+      </span>
+      <p class="tela-carregando-titulo">Carregando checklist…</p>
+      <p class="tela-carregando-texto">Buscando as entregas do projeto.</p>
+      <span class="spinner" aria-hidden="true"></span>
+    </div>
+  </main>
+
+  <!-- Avisos temporários (sucesso, erro, reversão de atualização otimista). -->
+  <div id="area-avisos" class="area-avisos" aria-live="polite" aria-atomic="false"></div>
+
+  <!-- Diálogo: nome da pessoa (primeira visita e troca posterior). -->
+  <dialog id="dialogo-nome" class="dialogo dialogo--estreito" aria-labelledby="dialogo-nome-titulo">
+    <form id="form-nome" class="form-dialogo" novalidate>
+      <div class="dialogo-topo">
+        <span class="dialogo-icone" aria-hidden="true">
+          <svg class="icone" aria-hidden="true" focusable="false"><use href="#icone-usuario"></use></svg>
+        </span>
+        <button type="button" class="botao-icone" id="fechar-dialogo-nome" aria-label="Fechar" hidden>
+          <svg class="icone" aria-hidden="true" focusable="false"><use href="#icone-x"></use></svg>
+        </button>
+      </div>
+      <h2 id="dialogo-nome-titulo">Como podemos te chamar?</h2>
+      <p class="dialogo-descricao">Seu nome aparece nas marcações e nos comentários do checklist. Dá para trocar quando quiser.</p>
+      <div class="campo">
+        <label for="campo-nome">Seu nome</label>
+        <input id="campo-nome" name="nome" type="text" maxlength="60" autocomplete="name" placeholder="Ex.: Ana Souza" required aria-describedby="erro-nome">
+        <p id="erro-nome" class="campo-erro" role="alert" hidden></p>
+      </div>
+      <div class="dialogo-acoes">
+        <button type="button" class="botao botao--fantasma" id="cancelar-nome">Cancelar</button>
+        <button type="submit" class="botao botao--primario" id="salvar-nome">Começar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Diálogo: adicionar/editar item (somente admin). -->
+  <dialog id="dialogo-item" class="dialogo dialogo--formulario" aria-labelledby="dialogo-item-titulo">
+    <form id="form-item" class="form-dialogo" novalidate>
+      <div class="dialogo-topo">
+        <div>
+          <h2 id="dialogo-item-titulo">Adicionar item</h2>
+          <p id="dialogo-item-subtitulo" class="dialogo-descricao">Preencha os dados da entrega.</p>
+        </div>
+        <button type="button" class="botao-icone" id="fechar-dialogo-item" aria-label="Fechar formulário">
+          <svg class="icone" aria-hidden="true" focusable="false"><use href="#icone-x"></use></svg>
+        </button>
+      </div>
+
+      <div class="form-grade">
+        <div class="campo campo--largo">
+          <label for="item-lado">Quem entrega?</label>
+          <select id="item-lado" name="lado">
+            <option value="agencia">Agência</option>
+            <option value="cliente">Cliente</option>
+          </select>
+        </div>
+
+        <div class="campo">
+          <label for="item-grupo">Etapa / grupo <span class="campo-opcional">(opcional)</span></label>
+          <input id="item-grupo" name="grupo" type="text" maxlength="80" list="lista-grupos" placeholder="Ex.: Identidade" autocomplete="off">
+          <datalist id="lista-grupos"></datalist>
+        </div>
+
+        <div class="campo">
+          <label for="item-ordem">Ordem</label>
+          <input id="item-ordem" name="ordem" type="number" inputmode="numeric" step="1" value="0">
+          <p class="campo-dica">Menor número aparece primeiro.</p>
+        </div>
+
+        <div class="campo campo--largo">
+          <label for="item-titulo">Título do item</label>
+          <input id="item-titulo" name="titulo" type="text" maxlength="200" placeholder="Ex.: Enviar fotos dos produtos" autocomplete="off" required aria-describedby="item-erro">
+        </div>
+
+        <div class="campo campo--largo">
+          <label for="item-descricao">Descrição <span class="campo-opcional">(opcional)</span></label>
+          <textarea id="item-descricao" name="descricao" rows="3" maxlength="1000" placeholder="Detalhe o que precisa ser entregue."></textarea>
+        </div>
+
+        <div class="campo">
+          <label for="item-prazo">Prazo <span class="campo-opcional">(opcional)</span></label>
+          <input id="item-prazo" name="prazo" type="date">
+        </div>
+      </div>
+
+      <p id="item-erro" class="form-erro" role="alert" hidden></p>
+
+      <div class="dialogo-acoes">
+        <button type="button" class="botao botao--fantasma" id="cancelar-item">Cancelar</button>
+        <button type="submit" class="botao botao--primario" id="salvar-item">Salvar item</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Diálogo: confirmação de exclusão. -->
+  <dialog id="dialogo-confirmar" class="dialogo dialogo--estreito" aria-labelledby="confirmar-titulo" aria-describedby="confirmar-mensagem">
+    <div class="form-dialogo">
+      <span class="dialogo-icone dialogo-icone--perigo" aria-hidden="true">
+        <svg class="icone" aria-hidden="true" focusable="false"><use href="#icone-excluir"></use></svg>
+      </span>
+      <h2 id="confirmar-titulo">Excluir item?</h2>
+      <p id="confirmar-mensagem" class="dialogo-descricao"></p>
+      <div class="dialogo-acoes">
+        <button type="button" class="botao botao--fantasma" id="confirmar-cancelar">Cancelar</button>
+        <button type="button" class="botao botao--perigo" id="confirmar-ok">Excluir item</button>
+      </div>
+    </div>
+  </dialog>
+
+  <noscript>
+    <div class="aviso-noscript">Este checklist precisa de JavaScript ativado para funcionar.</div>
+  </noscript>
+
+  <!-- Módulos ES (funciona em servidor HTTP/HTTPS e em hospedagem estática). -->
+  <script type="module" src="app.js" id="script-app"></script>
+  <!--
+    Fallback clássico para abrir index.html direto pelo protocolo file://:
+    navegadores bloqueiam módulos ES nesse protocolo por CORS. O offline.js é
+    gerado a partir de config.js + logic.js + app.js por `node gerar-offline.js`.
+  -->
+  <script>
+    (function () {
+      function carregarOffline() {
+        if (window.__checklistOfflineCarregado) return;
+        window.__checklistOfflineCarregado = true;
+        var script = document.createElement('script');
+        script.src = 'offline.js';
+        script.async = false;
+        document.body.appendChild(script);
+      }
+
+      window.__carregarChecklistOffline = carregarOffline;
+
+      if (window.location.protocol === 'file:') {
+        carregarOffline();
+      } else {
+        var modulo = document.getElementById('script-app');
+        if (modulo) modulo.addEventListener('error', carregarOffline);
+      }
+    })();
+  </script>
+</body>
+</html>
