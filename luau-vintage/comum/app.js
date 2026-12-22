@@ -11,7 +11,7 @@
   const btnInsta = '<a class="btn insta" href="' + INSTA + '" target="_blank" rel="noopener">' + ICO_INSTA + "Seguir o Luau no Instagram</a>";
 
   /* ---------- guarda ---------- */
-  const KEY = "luau5:" + V;
+  const KEY = "luau6:" + V;
   const ler = (k, d) => { try { const v = localStorage.getItem(KEY + k); return v ? JSON.parse(v) : d } catch (e) { return d } };
   const gravar = (k, v) => { try { localStorage.setItem(KEY + k, JSON.stringify(v)) } catch (e) {} };
   const novoEstado = () => ({ menu: JSON.parse(JSON.stringify(D.menu)), pedidos: [], mesas: [], prox: 101 });
