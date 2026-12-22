@@ -10,7 +10,7 @@
 <link rel="icon" href="../comum/agua-viva.png" type="image/png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Pirata+One&family=Cinzel:wght@600;700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../comum/estilo.css?v=5">
+<link rel="stylesheet" href="../comum/estilo.css?v=6">
 </head>
 <body data-v="A"><!-- versao rapida -->
 <div class="modo-dono">Você está no modo dono<button id="irPainel">Abrir painel</button><button id="sairDono">Sair</button></div>
@@ -41,7 +41,7 @@
       <div class="dupla"><div><label for="nNome">Novo item</label><input id="nNome" maxlength="50"></div><div><label for="nPreco">Preço</label><input id="nPreco" inputmode="decimal"></div></div>
       <label for="nCat">Categoria</label><select id="nCat"></select><button class="btn" id="nAdd">Adicionar ao cardápio</button></details>
     <details class="card"><summary>Finalizados</summary><div id="fim"></div></details>
-    <details class="card" id="dQR"><summary>QR codes das mesas</summary><p class="aviso">O cliente escaneia e o pedido já sai com a mesa certa.</p><div class="qrs" id="qrs"></div></details>
+    <details class="card" id="dQR"><summary>QR codes das mesas</summary><p class="aviso">O cliente escaneia e o pedido já sai com a mesa certa.</p><form id="qCria"><label for="qNome">Criar QR code para outra mesa</label><input id="qNome" maxlength="24" autocomplete="off" placeholder="Ex.: 12 ou Mesa da Varanda"><button class="btn">Criar QR code</button></form><div class="qrs" id="qrs"></div></details>
     <button class="btn sec" id="sair2">Sair do painel</button>
     <p class="centro aviso"><button id="zerar" style="text-decoration:underline">Zerar os testes</button></p>
   </div></section>
@@ -65,7 +65,7 @@
 <div class="modal" id="modal" role="dialog" aria-modal="true"><div class="folha" id="folha"></div></div>
 
 <script src="../comum/qrcode.js"></script>
-<script src="../comum/dados.js?v=5"></script>
-<script src="../comum/app.js?v=5"></script>
+<script src="../comum/dados.js?v=6"></script>
+<script src="../comum/app.js?v=6"></script>
 </body>
 </html>

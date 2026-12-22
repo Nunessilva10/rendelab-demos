@@ -11,10 +11,10 @@
   const btnInsta = '<a class="btn insta" href="' + INSTA + '" target="_blank" rel="noopener">' + ICO_INSTA + "Seguir o Luau no Instagram</a>";
 
   /* ---------- guarda ---------- */
-  const KEY = "luau4:" + V;
+  const KEY = "luau5:" + V;
   const ler = (k, d) => { try { const v = localStorage.getItem(KEY + k); return v ? JSON.parse(v) : d } catch (e) { return d } };
   const gravar = (k, v) => { try { localStorage.setItem(KEY + k, JSON.stringify(v)) } catch (e) {} };
-  const novoEstado = () => ({ menu: JSON.parse(JSON.stringify(D.menu)), pedidos: [], prox: 101 });
+  const novoEstado = () => ({ menu: JSON.parse(JSON.stringify(D.menu)), pedidos: [], mesas: [], prox: 101 });
   let S = ler("", null) || novoEstado();
   let meus = ler(":meus", []);
   let sacola = [];                       // [{id, qtd, ops:[], obs}]
@@ -23,10 +23,13 @@
   try { dono = sessionStorage.getItem(KEY + ":dono") === "1" } catch (e) {}
 
   /* ---------- mesa: vem do QR. Sem QR, pergunta so na hora de pedir ---------- */
-  const mesaURL = (new URLSearchParams(location.search).get("mesa") || "").toUpperCase();
-  const mesaQR = /^[AO][1-5]$/.test(mesaURL) ? mesaURL : null;
+  const limpaMesa = t => String(t || "").replace(/[<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 24);
+  const mesaURL = limpaMesa(new URLSearchParams(location.search).get("mesa"));
+  const mesaQR = /^[ao][1-5]$/i.test(mesaURL) ? mesaURL.toUpperCase() : mesaURL || null;
   const MESAS = ["A", "O"].flatMap(l => [1, 2, 3, 4, 5].map(n => l + n));
-  const nomeMesa = m => "Mesa 0" + m[1] + (m[0] === "A" ? " · pé na areia" : " · orla");
+  const textoMesa = m => /^[AO][1-5]$/.test(m) ? "Mesa 0" + m[1] + (m[0] === "A" ? " · pé na areia" : " · orla") : /^\d+$/.test(m) ? "Mesa " + m.padStart(2, "0") : m;
+  const nomeMesa = m => esc(textoMesa(m));
+  const todasMesas = () => MESAS.concat(S.mesas || []);
 
   const item = id => S.menu.find(i => i.id == id);
   const qtdSacola = () => sacola.reduce((a, l) => a + l.qtd, 0);
@@ -36,8 +39,26 @@
   function salvar() { gravar("", S); pinta() }
 
   /* ---------- folha, aviso, sino ---------- */
-  function abrir(html) { $("#folha").innerHTML = html; $("#modal").classList.add("on"); $("#folha").scrollTop = 0; $$("#folha [data-fecha]").forEach(b => b.onclick = fechar) }
-  function fechar() { $("#modal").classList.remove("on") }
+  function abrir(html) { $("#folha").innerHTML = html; $("#modal").classList.add("on"); $("#folha").scrollTop = 0; historico(); $$("#folha [data-fecha]").forEach(b => b.onclick = fechar) }
+  function fechar() { $("#modal").classList.remove("on"); historico() }
+
+  /* Botao/gesto de voltar do celular: fecha a folha ou volta ao cardapio, em vez de sair do app */
+  const aberta = () => $("#modal").classList.contains("on");
+  const nivel = () => (tela !== "cardapio" ? 1 : 0) + (aberta() ? 1 : 0);
+  const passo = () => (history.state && history.state.luau) || 0;
+  let esperando = false, th;
+  function historico() { clearTimeout(th); th = setTimeout(acerta, 0) }
+  function acerta() {
+    if (esperando) return;
+    let p = passo(); const n = nivel();
+    if (n > p) while (p < n) history.pushState({ luau: ++p }, "");
+    else if (n < p) { esperando = true; history.go(n - p) }
+  }
+  addEventListener("popstate", () => {
+    if (esperando) { esperando = false; return acerta() }
+    while (nivel() > passo()) { if (aberta()) $("#modal").classList.remove("on"); else mostra("cardapio") }
+    if (nivel() < passo()) historico();
+  });
   $("#modal").onclick = e => { if (e.target.id === "modal") fechar() };
   addEventListener("keydown", e => { if (e.key === "Escape") fechar() });
   let tt;
@@ -60,6 +81,8 @@
 
   /* ---------- cardapio ---------- */
   const foto = i => IMG + (i.foto || D.icones[i.cat] || "cat-espeto.svg");
+  const mais = i => i.esgotado ? "" : (qtdItem(i.id) ? '<b class="tem">' + qtdItem(i.id) + "</b>" : "") + '<button class="soma" data-um="' + i.id + '" aria-label="Adicionar um ' + esc(i.nome) + '">+</button>';
+  function poe(id, q) { const l = sacola.find(x => x.id === id && !x.ops.length && !x.obs); l ? l.qtd += q : sacola.push({ id, qtd: q, ops: [], obs: "" }) }
   function pintaCardapio() {
     const cats = D.categorias.filter(c => S.menu.some(i => i.cat === c));
     const barra = '<div class="cats">' + cats.map((c, n) => '<button class="cat' + (n ? "" : " on") + '" data-cat="' + n + '">' + c + "</button>").join("") + "</div>";
@@ -73,9 +96,9 @@
     } else {
       const dest = S.menu.filter(i => i.destaque);
       $("#menu").innerHTML = barra + (dest.length ? '<h3>Destaques da brasa</h3><div class="dest">' + dest.map(i =>
-        '<button class="dcard' + (i.esgotado ? " esgot" : "") + '" data-ver="' + i.id + '"><img src="' + foto(i) + '" alt=""><div>' + esc(i.nome) + "<span>" + (i.esgotado ? "Esgotado" : fmt(i.preco)) + "</span></div></button>").join("") + "</div>" : "") +
+        '<div class="dcard' + (i.esgotado ? " esgot" : "") + '"><button class="ver" data-ver="' + i.id + '"><img src="' + foto(i) + '" alt=""><span class="n">' + esc(i.nome) + '</span><span class="p">' + (i.esgotado ? "Esgotado" : fmt(i.preco)) + "</span></button>" + mais(i) + "</div>").join("") + "</div>" : "") +
         cats.map((c, n) => '<h3 id="c' + n + '">' + c + '</h3><div class="grade">' + S.menu.filter(i => i.cat === c).map(i =>
-          '<button class="fitem' + (i.esgotado ? " esgot" : "") + '" data-ver="' + i.id + '"><span class="n">' + esc(i.nome) + (i.obs ? "<small>" + esc(i.obs) + "</small>" : "") + '<span class="p">' + (i.esgotado ? '<span class="selo" style="display:inline-block;color:#fff">Esgotado</span>' : fmt(i.preco)) + '</span></span><span class="f"><img src="' + foto(i) + '" alt="">' + (i.esgotado ? "" : "<i>" + (qtdItem(i.id) || "+") + "</i>") + "</span></button>").join("") + "</div>").join("") +
+          '<div class="fitem' + (i.esgotado ? " esgot" : "") + '"><button class="ver" data-ver="' + i.id + '"><span class="n">' + esc(i.nome) + (i.obs ? "<small>" + esc(i.obs) + "</small>" : "") + '<span class="p">' + (i.esgotado ? '<span class="selo" style="display:inline-block;color:#fff">Esgotado</span>' : fmt(i.preco)) + '</span></span><span class="f"><img src="' + foto(i) + '" alt="" loading="lazy"></span></button>' + mais(i) + "</div>").join("") + "</div>").join("") +
         '<p class="ilus">Fotos ilustrativas.</p>';
     }
     $$("[data-cat]").forEach(b => b.onclick = () => {
@@ -84,12 +107,13 @@
     });
     $$("[data-soma]").forEach(b => b.onclick = () => { const id = +b.dataset.soma, l = sacola.find(x => x.id === id); l ? l.qtd++ : sacola.push({ id, qtd: 1, ops: [], obs: "" }); mudouSacola() });
     $$("[data-menos]").forEach(b => b.onclick = () => { sacola.find(x => x.id === +b.dataset.menos).qtd--; mudouSacola() });
+    $$("[data-um]").forEach(b => b.onclick = () => { const id = +b.dataset.um; poe(id, 1); mudouSacola(); toast("1x " + item(id).nome + " na sacola", () => { const l = sacola.find(x => x.id === id && !x.ops.length && !x.obs); if (l) l.qtd--; mudouSacola() }) });
     $$("[data-ver]").forEach(b => b.onclick = () => { const i = item(b.dataset.ver); i.esgotado ? toast(i.nome + " esgotou por hoje.") : ficha(i) });
   }
   function mudouSacola() {
     limpaSacola();
-    const x = $("#menu .cats") ? $("#menu .cats").scrollLeft : 0, on = $("#menu .cat.on") ? $("#menu .cat.on").dataset.cat : "0";
-    pintaCardapio(); $("#menu .cats").scrollLeft = x; $$("#menu .cat").forEach(c => c.classList.toggle("on", c.dataset.cat === on));
+    const dx = $("#menu .dest") ? $("#menu .dest").scrollLeft : 0, x = $("#menu .cats") ? $("#menu .cats").scrollLeft : 0, on = $("#menu .cat.on") ? $("#menu .cat.on").dataset.cat : "0";
+    pintaCardapio(); $("#menu .cats").scrollLeft = x; if ($("#menu .dest")) $("#menu .dest").scrollLeft = dx; $$("#menu .cat").forEach(c => c.classList.toggle("on", c.dataset.cat === on));
     pintaSacola(); pintaNav();
   }
 
@@ -128,7 +152,7 @@
       return '<div class="linha"><div class="n">' + esc(i.nome) + "<small>" + fmt(i.preco * l.qtd) + (ex ? " · " + esc(ex) : "") + '</small></div><button class="mm" data-l="' + n + '" data-d="-1" aria-label="Tirar um">−</button><span class="qt">' + l.qtd + '</span><button class="mm" data-l="' + n + '" data-d="1" aria-label="Mais um">+</button></div>' }).join("") +
       '<div class="total"><span>Total</span><span>' + fmt(totSacola()) + "</span></div></div>" +
       '<div class="card">' + (mesaQR ? '<div class="chipmesa" style="margin:0">' + nomeMesa(mesaQR) + "</div>" :
-        '<label for="fmesa" style="margin-top:0">Em qual mesa você está?</label><select id="fmesa"><option value="">Escolha sua mesa</option>' + MESAS.map(m => '<option value="' + m + '"' + (form.mesa === m ? " selected" : "") + ">" + nomeMesa(m) + "</option>").join("") + "</select>") +
+        '<label for="fmesa" style="margin-top:0">Em qual mesa você está?</label><select id="fmesa"><option value="">Escolha sua mesa</option>' + todasMesas().map(m => '<option value="' + esc(m) + '"' + (form.mesa === m ? " selected" : "") + ">" + nomeMesa(m) + "</option>").join("") + "</select>") +
       '<label for="fnome">Seu nome (opcional)</label><input id="fnome" maxlength="30" autocomplete="given-name" value="' + esc(form.nome) + '">' +
       '<label for="fobsp">Observação do pedido (opcional)</label><textarea id="fobsp" rows="2" maxlength="200" placeholder="Ex.: carne bem passada">' + esc(form.obs) + "</textarea>" +
       '<button class="btn" id="enviar">Enviar pedido · ' + fmt(totSacola()) + '</button><button class="btn sec" data-ir="cardapio">Voltar ao cardápio</button></div>';
@@ -208,7 +232,40 @@
   }
   $("#nCat").innerHTML = D.categorias.map(c => "<option>" + c + "</option>").join("");
   $("#nAdd").onclick = () => { const n = $("#nNome").value.trim(), v = parseFloat($("#nPreco").value.replace(",", ".")); if (!n || !(v > 0)) return toast("Preencha nome e preço."); S.menu.push({ id: Date.now(), cat: $("#nCat").value, nome: n, preco: v }); $("#nNome").value = $("#nPreco").value = ""; salvar(); toast(n + " entrou no cardápio") };
-  $("#dQR").ontoggle = e => { if (e.target.open && !$("#qrs").innerHTML) { const b = location.href.split(/[?#]/)[0]; $("#qrs").innerHTML = MESAS.map(m => '<a class="qr" target="_blank" rel="noopener" href="' + b + "?mesa=" + m + '">' + nomeMesa(m) + svgQR(b + "?mesa=" + m) + "</a>").join("") } };
+  const linkMesa = m => location.href.split(/[?#]/)[0] + "?mesa=" + encodeURIComponent(m);
+  function pintaQR() {
+    if (!$("#dQR").open) return;
+    $("#qrs").innerHTML = (S.mesas || []).slice().reverse().concat(MESAS).map(m => '<div class="qr">' + nomeMesa(m) + '<a href="' + linkMesa(m) + '" target="_blank" rel="noopener" aria-label="Abrir o cardápio da ' + nomeMesa(m) + '">' + svgQR(linkMesa(m)) + '</a><button class="baixa" data-bx="' + esc(m) + '">Baixar para imprimir</button>' + (MESAS.includes(m) ? "" : '<button class="tira" data-tira="' + esc(m) + '">Remover</button>') + "</div>").join("");
+    $$("[data-bx]").forEach(b => b.onclick = () => baixaQR(b.dataset.bx));
+    $$("[data-tira]").forEach(b => b.onclick = () => { const m = b.dataset.tira; S.mesas = S.mesas.filter(x => x !== m); salvar(); toast(textoMesa(m) + " removida", () => { S.mesas.push(m); salvar() }) });
+  }
+  $("#dQR").ontoggle = pintaQR;
+  $("#qCria").onsubmit = e => {
+    e.preventDefault(); let m = limpaMesa($("#qNome").value);
+    if (!m) return $("#qNome").focus();
+    const n = m.match(/^mesa\s*0*(\d+)$/i) || m.match(/^0*(\d+)$/); if (n) m = n[1];   // "Mesa 7", "07" e "7" sao a mesma
+    if (/^[ao][1-5]$/i.test(m)) m = m.toUpperCase();
+    if (todasMesas().some(x => [textoMesa(x), textoMesa(x).split(" · ")[0]].some(y => y.toLowerCase() === textoMesa(m).toLowerCase()))) return toast(textoMesa(m) + " já tem QR code.");
+    S.mesas = (S.mesas || []).concat(m); $("#qNome").value = ""; salvar(); toast("QR code criado: " + textoMesa(m));
+  };
+  /* cartao pronto para imprimir (1000x1400) */
+  async function baixaQR(m) {
+    try { await document.fonts.load('80px "Pirata One"'); await document.fonts.load('700 40px "DM Sans"') } catch (e) {}
+    const c = document.createElement("canvas"); c.width = 1000; c.height = 1400; const x = c.getContext("2d");
+    const caixa = (a, b, w, h, r) => { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath() };
+    x.fillStyle = "#120d0a"; x.fillRect(0, 0, 1000, 1400); x.fillStyle = "#f1e3c4"; caixa(50, 50, 900, 1300, 40); x.fill();
+    x.strokeStyle = "#2b1d12"; x.lineWidth = 4; caixa(80, 80, 840, 1240, 28); x.stroke();
+    try { const im = new Image(); im.src = "../comum/agua-viva.png"; await im.decode(); x.drawImage(im, 420, 105, 160, 160) } catch (e) {}
+    x.textAlign = "center"; x.fillStyle = "#2b1d12"; x.font = '104px "Pirata One"'; x.fillText("Luau Vintage", 500, 365);
+    const [nome, lugar] = textoMesa(m).split(" · "); let f = 58; do { x.font = "700 " + f + 'px "DM Sans"'; f -= 2 } while (x.measureText(nome).width > 700);
+    const w = Math.max(380, x.measureText(nome).width + 90); x.fillStyle = "#c2471a"; caixa(500 - w / 2, 410, w, 96, 48); x.fill(); x.fillStyle = "#fff"; x.textBaseline = "middle"; x.fillText(nome, 500, 460); x.textBaseline = "alphabetic";
+    x.fillStyle = "#2b1d12"; if (lugar) { x.font = '500 32px "DM Sans"'; x.fillText(lugar, 500, 552) }
+    const q = qrcode(0, "M"); q.addData(linkMesa(m)); q.make(); const t = q.getModuleCount(), u = Math.floor(500 / t), o = 500 - t * u / 2;
+    x.fillStyle = "#fff"; caixa(215, 580, 570, 570, 24); x.fill(); x.fillStyle = "#1c120a";
+    for (let r = 0; r < t; r++) for (let k = 0; k < t; k++) if (q.isDark(r, k)) x.fillRect(o + k * u, 865 - t * u / 2 + r * u, u, u);
+    x.fillStyle = "#2b1d12"; x.font = '700 46px "DM Sans"'; x.fillText("Escaneie e peça", 500, 1220); x.font = '400 30px "DM Sans"'; x.fillStyle = "#6b5236"; x.fillText("@" + D.instagram, 500, 1275);
+    const a = document.createElement("a"); a.href = c.toDataURL("image/png"); a.download = "luau-qr-" + textoMesa(m).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9]+/g, "-").toLowerCase() + ".png"; document.body.appendChild(a); a.click(); a.remove();
+  }
   $("#zerar").onclick = () => { abrir('<h2>Zerar os testes?</h2><p class="sub">Apaga os pedidos e volta o cardápio ao original neste navegador.</p><button class="btn sec" data-fecha>Voltar</button><button class="btn perigo" data-z>Zerar</button>'); $("#folha [data-z]").onclick = () => { S = novoEstado(); meus = []; gravar(":meus", meus); sacola = []; fechar(); salvar() } };
 
   function login() {
@@ -216,7 +273,7 @@
     const ok = () => { if ($("#pin").value === D.pin) { dono = true; try { sessionStorage.setItem(KEY + ":dono", "1") } catch (e) {} fechar(); pinta(); ir("painel") } else { $("#pin").value = ""; $("#pin").placeholder = "PIN errado" } };
     $("#folha [data-ok]").onclick = ok; $("#pin").onkeydown = e => { if (e.key === "Enter") ok() }; $("#pin").focus({ preventScroll: true });
   }
-  function sair() { dono = false; try { sessionStorage.removeItem(KEY + ":dono") } catch (e) {} if (location.hash) history.replaceState(null, "", location.pathname + location.search); pinta(); ir("cardapio") }
+  function sair() { dono = false; try { sessionStorage.removeItem(KEY + ":dono") } catch (e) {} if (location.hash) history.replaceState(history.state, "", location.pathname + location.search); pinta(); ir("cardapio") }
   $("#irPainel").onclick = () => ir("painel"); $("#sairDono").onclick = $("#sair2").onclick = sair;
   $("#areaDono").onclick = () => dono ? ir("painel") : login();
 
@@ -224,6 +281,9 @@
   function ligaIr(el) { el.querySelectorAll("[data-ir]").forEach(b => b.onclick = () => ir(b.dataset.ir)) }
   function ir(t) {
     if (t === "painel" && !dono) return login();
+    mostra(t); historico();
+  }
+  function mostra(t) {
     tela = t; $$(".tela").forEach(x => x.classList.toggle("on", x.id === "t-" + t)); $("#topo").hidden = t !== "cardapio"; pintaNav(); scrollTo(0, 0);
   }
   function pintaNav() {
@@ -233,7 +293,7 @@
     b($("#nSac"), q); b($("#nPed"), ativos); b($("#nPai"), novos);
     $("#nSac").classList.toggle("cheia", q > 0 && tela !== "sacola"); $("#nSac span").textContent = q ? "Sacola · " + fmt(totSacola()) : "Sacola";
   }
-  function pinta() { document.body.classList.toggle("dono", dono); pintaCardapio(); pintaSacola(); pintaPedidos(); pintaNav(); if (dono) { pintaFila(); pintaProdutos() } }
+  function pinta() { document.body.classList.toggle("dono", dono); pintaCardapio(); pintaSacola(); pintaPedidos(); pintaNav(); if (dono) { pintaFila(); pintaProdutos(); pintaQR() } }
 
   addEventListener("storage", e => {
     if (e.key !== KEY) return;
@@ -244,7 +304,8 @@
 
   const abre = [0, 5, 6].includes(new Date().getDay());
   $("#dot").classList.toggle("off", !abre); $("#aberto").textContent = abre ? "Aberto hoje · 18h às 23h" : "Hoje fechado · abre sex a dom, 18h";
-  if (mesaQR) { $("#mesa").textContent = nomeMesa(mesaQR); $("#mesa").hidden = false }
+  if (mesaQR) { $("#mesa").textContent = textoMesa(mesaQR); $("#mesa").hidden = false }
+  history.replaceState({ luau: 0 }, "");
   ligaIr(document.querySelector("nav")); pinta(); ir("cardapio");
   if (location.hash === "#dono") ir("painel");
 })();
