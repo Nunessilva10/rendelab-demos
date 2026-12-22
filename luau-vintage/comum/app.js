@@ -29,7 +29,22 @@
   /* ---------- mesa: vem do QR. Sem QR, pergunta so na hora de pedir ---------- */
   const limpaMesa = t => String(t || "").replace(/[<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 24);
   const mesaURL = limpaMesa(new URLSearchParams(location.search).get("mesa"));
-  const mesaQR = /^[ao][1-5]$/i.test(mesaURL) ? mesaURL.toUpperCase() : mesaURL || null;
+  /* A mesa do QR vale so para a noite. Depois de MESA_VALE ela se solta e o cliente escaneia de novo ou escolhe na lista.
+     O endereco perde o ?mesa= para que reabrir a aba ou o historico em outro dia nao prenda na mesa antiga. */
+  const MESA_VALE = 12 * 36e5;
+  let mesaQR = null;
+  if (mesaURL) {
+    gravar(":mesa", { m: /^[ao][1-5]$/i.test(mesaURL) ? mesaURL.toUpperCase() : mesaURL, em: Date.now(), qr: true });
+    const u = new URL(location.href); u.searchParams.delete("mesa"); history.replaceState(history.state, "", u.pathname + u.search + u.hash);
+  }
+  function confereMesa() {
+    const g = ler(":mesa", null), vale = g && Date.now() - g.em < MESA_VALE && Date.now() >= g.em, antes = mesaQR + "|" + form.mesa;
+    mesaQR = vale && g.qr ? g.m : null; form.mesa = vale && !g.qr ? g.m : "";
+    if (g && !vale) gravar(":mesa", null);
+    return antes !== mesaQR + "|" + form.mesa;
+  }
+  confereMesa();
+  const escolheMesa = m => { form.mesa = m; gravar(":mesa", m ? { m, em: Date.now(), qr: false } : null) };
   const MESAS = ["A", "O"].flatMap(l => [1, 2, 3, 4, 5].map(n => l + n));
   const textoMesa = m => /^[AO][1-5]$/.test(m) ? "Mesa 0" + m[1] + (m[0] === "A" ? " · pé na areia" : " · orla") : /^\d+$/.test(m) ? "Mesa " + m.padStart(2, "0") : m;
   const nomeMesa = m => esc(textoMesa(m));
@@ -162,14 +177,14 @@
     c.innerHTML = '<div class="card">' + sacola.map((l, n) => { const i = item(l.id), ex = detalhe(l);
       return '<div class="linha"><div class="n">' + esc(i.nome) + "<small>" + fmt(unit(l) * l.qtd) + (ex ? " · " + esc(ex) : "") + '</small></div><button class="mm" data-l="' + n + '" data-d="-1" aria-label="Tirar um">−</button><span class="qt">' + l.qtd + '</span><button class="mm" data-l="' + n + '" data-d="1" aria-label="Mais um">+</button></div>' }).join("") +
       '<div class="total"><span>Total</span><span>' + fmt(totSacola()) + "</span></div></div>" +
-      '<div class="card">' + (mesaQR ? '<div class="chipmesa" style="margin:0">' + nomeMesa(mesaQR) + "</div>" :
+      '<div class="card">' + (mesaQR ? '<div class="chipmesa" style="margin:0">' + nomeMesa(mesaQR) + '</div><p class="aviso">Mudou de lugar? Escaneie o QR da nova mesa.</p>' :
         '<label for="fmesa" style="margin-top:0">Em qual mesa você está?</label><select id="fmesa"><option value="">Escolha sua mesa</option>' + todasMesas().map(m => '<option value="' + esc(m) + '"' + (form.mesa === m ? " selected" : "") + ">" + nomeMesa(m) + "</option>").join("") + "</select>") +
-      (cad ? '<div class="meucad"><span><b>' + esc(cad.nome) + "</b>" + telBonito(cad.tel) + '</span><button id="editacad">Editar</button></div><input id="fnome" type="hidden" value="' + esc(form.nome) + '">' : '<label for="fnome">Seu nome (opcional)</label><input id="fnome" maxlength="30" autocomplete="given-name" value="' + esc(form.nome) + '">') +
+      (cad ? '<div class="meucad"><span><b>' + esc(cad.nome) + "</b>" + telBonito(cad.tel) + '</span><button id="editacad">Editar</button></div><input id="fnome" type="hidden" value="' + esc(form.nome) + '">' : '<label for="fnome">Seu nome</label><input id="fnome" maxlength="30" required autocomplete="given-name" value="' + esc(form.nome) + '">') +
       '<label for="fobsp">Observação do pedido (opcional)</label><textarea id="fobsp" rows="2" maxlength="200" placeholder="Ex.: carne bem passada">' + esc(form.obs) + "</textarea>" +
       '<button class="btn" id="enviar">Enviar pedido · ' + fmt(totSacola()) + '</button><button class="btn sec" data-ir="cardapio">Voltar ao cardápio</button></div>';
     c.querySelectorAll("[data-l]").forEach(b => b.onclick = () => { sacola[+b.dataset.l].qtd += +b.dataset.d; mudouSacola() });
     $("#fnome").oninput = e => form.nome = e.target.value; $("#fobsp").oninput = e => form.obs = e.target.value;
-    if ($("#fmesa")) $("#fmesa").onchange = e => form.mesa = e.target.value;
+    if ($("#fmesa")) $("#fmesa").onchange = e => { escolheMesa(e.target.value); pintaChip(); pintaGarcom() };
     $("#enviar").onclick = enviar; if ($("#editacad")) $("#editacad").onclick = () => cadastro(); ligaIr(c);
   }
   /* ---------- cadastro rapido (opcional): nome e WhatsApp ---------- */
@@ -192,8 +207,10 @@
     if ($("#capaga")) $("#capaga").onclick = () => { S.clientes = (S.clientes || []).filter(c => c.tel !== cad.tel); S.pedidos.forEach(p => { if (p.tel === cad.tel) { delete p.tel } }); cad = null; gravar(":cad", null); salvar(); fechar(); toast("Seus dados foram apagados") };
   }
   function enviar() {
+    if (confereMesa()) { pintaChip(); pintaSacola(); pintaGarcom() }
     const mesa = mesaQR || form.mesa;
     if (!mesa) { $("#fmesa").focus(); return toast("Escolha sua mesa para o pedido chegar até você.") }
+    if (!form.nome.trim()) { $("#fnome").focus(); return toast("Escreva seu nome para a gente te chamar.") }
     if (cad || depois) envia(mesa); else cadastro(() => envia(mesa));
   }
   function envia(mesa) {
@@ -298,7 +315,7 @@
     }
     c.innerHTML = (mesaQR ? "" : '<label for="gmesa">Em qual mesa você está?</label><select id="gmesa"><option value="">Escolha sua mesa</option>' + todasMesas().map(m => '<option value="' + esc(m) + '"' + (form.mesa === m ? " selected" : "") + ">" + nomeMesa(m) + "</option>").join("") + "</select>") +
       '<div class="motivos">' + MOTIVOS.map(([t, d]) => '<button data-mot="' + t + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="' + d + '"/></svg>' + t + "</button>").join("") + "</div>";
-    if ($("#gmesa")) $("#gmesa").onchange = e => form.mesa = e.target.value;
+    if ($("#gmesa")) $("#gmesa").onchange = e => { escolheMesa(e.target.value); pintaChip(); pintaSacola() };
     c.querySelectorAll("[data-mot]").forEach(b => b.onclick = () => {
       const mesa = mesaQR || form.mesa; if (!mesa) { $("#gmesa").focus(); return toast("Escolha sua mesa para o garçom te achar.") }
       S.chamados = (S.chamados || []).concat({ id: Date.now() + "g", mesa, motivo: b.dataset.mot, em: Date.now(), quem: eu, ok: false }); vistos.add(S.chamados[S.chamados.length - 1].id); salvar();
@@ -428,7 +445,7 @@
     x.fillStyle = "#2b1d12"; x.font = '700 46px "DM Sans"'; x.fillText("Escaneie e peça", 500, 1220); x.font = '400 30px "DM Sans"'; x.fillStyle = "#6b5236"; x.fillText("@" + D.instagram, 500, 1275);
     const a = document.createElement("a"); a.href = c.toDataURL("image/png"); a.download = "luau-qr-" + textoMesa(m).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9]+/g, "-").toLowerCase() + ".png"; document.body.appendChild(a); a.click(); a.remove();
   }
-  $("#zerar").onclick = () => { abrir('<h2>Zerar os testes?</h2><p class="sub">Apaga os pedidos e volta o cardápio ao original neste navegador.</p><button class="btn sec" data-fecha>Voltar</button><button class="btn perigo" data-z>Zerar</button>'); $("#folha [data-z]").onclick = () => { S = novoEstado(); meus = []; exemplo = null; cad = null; depois = false; gravar(":cad", null); gravar(":depois", false); gravar(":meus", meus); sacola = []; fechar(); salvar() } };
+  $("#zerar").onclick = () => { abrir('<h2>Zerar os testes?</h2><p class="sub">Apaga os pedidos e volta o cardápio ao original neste navegador.</p><button class="btn sec" data-fecha>Voltar</button><button class="btn perigo" data-z>Zerar</button>'); $("#folha [data-z]").onclick = () => { S = novoEstado(); meus = []; exemplo = null; cad = null; depois = false; gravar(":cad", null); gravar(":depois", false); form.nome = ""; gravar(":meus", meus); sacola = []; fechar(); salvar() } };
 
   function login() {
     abrir('<h2>Área do dono</h2><p class="sub">Digite o PIN. Na demonstração é 1234.</p><input id="pin" type="password" inputmode="numeric" maxlength="8" aria-label="PIN"><button class="btn" data-ok>Entrar</button>');
@@ -499,7 +516,9 @@
   status(); setInterval(status, 60000);
   $("#info").onclick = $("#nomeInfo").onclick = () => abrir("<h2>Luau Vintage Espetaria</h2><dl class='info'><dt>Funcionamento</dt><dd>" + D.horario.texto + "</dd><dt>Onde fica</dt><dd>" + D.endereco + "</dd><dt>Bom saber</dt><dd>" + D.recado + "</dd></dl>" +
     '<div class="dois"><a class="btn sec" target="_blank" rel="noopener" href="' + D.mapa + '">Como chegar</a><a class="btn sec" target="_blank" rel="noopener" href="https://wa.me/' + D.whats + '">WhatsApp</a></div><button class="btn" data-fecha>Fechar</button>');
-  if (mesaQR) { $("#mesa").textContent = textoMesa(mesaQR).split(" · ")[0]; $("#mesa").hidden = false }
+  function pintaChip() { const m = mesaQR || form.mesa; $("#mesa").hidden = !m; $("#mesa").textContent = m ? textoMesa(m).split(" · ")[0] : "" }
+  pintaChip();
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && confereMesa()) { pintaChip(); pintaSacola(); pintaGarcom() } });
   history.replaceState({ luau: 0 }, "");
   ligaIr(document.querySelector("nav")); pinta(); ir("cardapio");
   if (location.hash === "#dono") ir("painel");
