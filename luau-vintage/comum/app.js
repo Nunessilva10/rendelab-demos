@@ -284,11 +284,17 @@
   }
 
   /* ---------- pedidos do cliente ---------- */
-  const lista = p => "<ul>" + p.itens.map(i => "<li>" + i.qtd + "× " + esc(i.nome) + (i.ex ? "<small>" + esc(i.ex) + "</small>" : "") + "</li>").join("") + "</ul>" + (p.obs ? '<p class="nota">Obs.: ' + esc(p.obs) + "</p>" : "");
+  const lista = (p, dono) => { const parcial = p.st < 3 && p.itens.some(i => i.foi);
+    return "<ul>" + p.itens.map((i, n) => "<li" + (i.foi && p.st < 4 ? ' class="foi"' : "") + ">" + (dono && p.st === 1 && p.itens.length > 1 ? '<button class="tique" data-foi="' + p.id + "|" + n + '" aria-pressed="' + !!i.foi + '" aria-label="' + esc(i.nome) + ' já entregue"></button>' : "") + "<span>" + i.qtd + "× " + esc(i.nome) + (parcial && i.foi && !dono ? " <em>já na mesa</em>" : "") + (i.ex ? "<small>" + esc(i.ex) + "</small>" : "") + "</span></li>").join("") + "</ul>" + (p.obs ? '<p class="nota">Obs.: ' + esc(p.obs) + "</p>" : "") };
   const hora = t => new Date(t).toTimeString().slice(0, 5);
   const rasc = {};   // avaliacao que o cliente esta escrevendo
   const estrelas = n => "★★★★★☆☆☆☆☆".slice(5 - n, 10 - n);
-  function lugarFila(p) { const f = S.pedidos.filter(x => x.st < 2).sort((x, y) => x.em - y.em), n = f.findIndex(x => x.id === p.id) + 1; return p.st < 2 && f.length > 1 ? '<p class="fila">Você é o <b>' + n + "º</b> de " + f.length + " na fila</p>" : "" }
+  const naFila = () => S.pedidos.filter(x => x.st < 3).sort((x, y) => x.em - y.em || x.cod - y.cod), lugar = p => naFila().findIndex(x => x.id === p.id) + 1;
+  function lugarFila(p) {
+    if (p.st > 2) return "";
+    const n = lugar(p), antes = n - 1;
+    return '<div class="lugar"><b>' + n + "º</b><span><strong>" + (antes ? "Na fila, com " + antes + (antes === 1 ? " pedido" : " pedidos") + " antes do seu" : p.st ? "Seu pedido é o da vez" : "Você é o próximo da fila") + "</strong>Bebida e pão de alho saem mais rápido e podem chegar antes.</span></div>";
+  }
   function avalia(p) {
     if (p.nota) return '<p class="aviso">Sua avaliação: <span class="est">' + estrelas(p.nota) + "</span> Obrigado!</p>";
     const x = rasc[p.id] || { n: 0, c: "" };
@@ -344,6 +350,7 @@
   const AVISO = { 1: "Seu pedido está sendo preparado", 3: "Seu pedido chegou. Bom apetite!", 4: "Seu pedido foi cancelado" };
   function avisaCliente(antes) {
     S.pedidos.filter(p => meus.includes(p.id)).forEach(p => { const a = antes.find(x => x.id === p.id); if (a && a.st !== p.st && AVISO[p.st] && p.st > a.st) { toast(AVISO[p.st]); notifica(AVISO[p.st], "Pedido #" + p.cod + " · " + textoMesa(p.mesa)); try { navigator.vibrate && navigator.vibrate(150) } catch (e) {} } });
+    S.pedidos.filter(p => meus.includes(p.id) && p.st === 1).forEach(p => { const a = antes.find(x => x.id === p.id); if (a) p.itens.forEach((i, n) => { if (i.foi && !a.foi[n]) toast(i.nome + " chegou. O resto vem já já.") }) });
     (S.chamados || []).filter(c => c.quem === eu && c.ok).forEach(c => { const a = antes.chamados.find(x => x.id === c.id); if (a && !a.ok) { toast("O garçom já está indo até você."); notifica("O garçom está a caminho", textoMesa(c.mesa)) } });
   }
 
@@ -366,18 +373,28 @@
   }
 
   /* ---------- painel do dono ---------- */
+  let brasaAberta = true;
+  function pintaEspera() { $$("[data-em]").forEach(e => { const m = Math.max(0, Math.floor((Date.now() - e.dataset.em) / 6e4)); e.textContent = m < 1 ? "agora" : "há " + (m < 60 ? m + " min" : Math.floor(m / 60) + "h" + String(m % 60).padStart(2, "0")); e.className = "espera" + (m >= D.demora[1] ? " tarde" : m >= D.demora[0] ? " atencao" : "") }) }
+  setInterval(pintaEspera, 30000);
   function pintaFila() {
     const ab = S.pedidos.filter(p => p.st < 3).sort((a, b) => a.em - b.em), novos = ab.filter(p => !p.st).length;
     $("#bNovos").textContent = novos; $("#bNovos").hidden = !novos;
     const ch = (S.chamados || []).filter(x => !x.ok).sort((a, b) => a.em - b.em);
     $("#chamados").innerHTML = ch.map(x => '<div class="chamado"><div><b>' + nomeMesa(x.mesa) + "</b><span>" + esc(x.motivo) + " · " + hora(x.em) + '</span></div><button class="mini" data-atende="' + x.id + '">Atender</button></div>').join("");
     $$("[data-atende]").forEach(b => b.onclick = () => { const x = S.chamados.find(y => y.id === b.dataset.atende); x.ok = Date.now(); salvar(); toast(nomeMesa(x.mesa).split(" · ")[0] + ": cliente avisado que você está indo", () => { x.ok = false; const y = S.chamados.find(z => z.id === x.id); if (y) y.ok = false; salvar() }) });
-    $("#fila").innerHTML = ab.length ? ab.map(p => '<div class="ped' + (p.st ? "" : " novo") + '"><div class="top"><b>' + nomeMesa(p.mesa) + '</b><span class="st s' + p.st + '">' + ST[p.st] + '</span></div><div class="top"><p class="meta">#' + p.cod + (p.nome ? " · " + esc(p.nome) : "") + (p.tel ? " · " + telBonito(p.tel) : "") + " · " + hora(p.em) + " · " + fmt(p.total) + '</p><button class="mais" data-mais="' + p.id + '" aria-label="Mais opções do pedido ' + p.cod + '">⋯</button></div>' + lista(p) +
+    const soma = {}; ab.forEach(p => p.itens.forEach(i => { if (!i.foi) soma[i.nome] = (soma[i.nome] || 0) + i.qtd }));
+    const falta = Object.entries(soma).sort((a, b) => b[1] - a[1]);
+    $("#brasa").innerHTML = ab.length > 1 ? '<details class="card brasa"' + (brasaAberta ? " open" : "") + '><summary>Falta sair, tudo somado</summary><p>' + falta.map(([n, q]) => "<span><b>" + q + "×</b> " + esc(n) + "</span>").join("") + "</p></details>" : "";
+    if ($("#brasa details")) $("#brasa details").ontoggle = e => brasaAberta = e.target.open;
+    $("#fila").innerHTML = ab.length ? ab.map((p, n) => '<div class="ped' + (p.st ? "" : " novo") + '"><div class="top"><b><i class="ordem">' + (n + 1) + "º</i>" + nomeMesa(p.mesa).split(" · ")[0] + '</b><span class="st s' + p.st + '">' + ST[p.st] + '</span></div><div class="top"><p class="meta">' + (nomeMesa(p.mesa).split(" · ")[1] ? nomeMesa(p.mesa).split(" · ")[1] + " · " : "") + '#' + p.cod + (p.nome ? " · " + esc(p.nome) : "") + (p.tel ? " · " + telBonito(p.tel) : "") + " · " + hora(p.em) + " · " + fmt(p.total) + '<span class="espera" data-em="' + p.em + '"></span></p><button class="mais" data-mais="' + p.id + '" aria-label="Mais opções do pedido ' + p.cod + '">⋯</button></div>' + lista(p, true) +
       '<div class="top"><button class="mini" data-av="' + p.id + '">' + ["✔ Aceitar e produzir", "✔ Entregue na mesa", "✔ Entregue na mesa"][p.st] + "</button>" +
       (p.pago === "confirmado" ? '<span class="pg c">Pago ✓</span>' : p.pago === "informado" ? '<button class="mini pix" data-conf="' + p.id + '">Pix informado · confirmar</button>' : '<span class="pg">Paga no final</span>') + "</div></div>").join("")
       : '<p class="aviso">Nenhum pedido aberto. Quando um cliente finalizar, ele aparece aqui na hora.</p>';
     const muda = (id, campo, v, msg) => { const p = S.pedidos.find(x => x.id === id), antes = p[campo]; p[campo] = v; salvar(); toast(msg, () => { const q = S.pedidos.find(x => x.id === id); if (q) q[campo] = antes; salvar() }) };
     $$("[data-av]").forEach(b => b.onclick = () => { const p = S.pedidos.find(x => x.id === b.dataset.av); muda(p.id, "st", proxima(p.st), "#" + p.cod + ": " + ST[proxima(p.st)]) });
+    $$("[data-foi]").forEach(b => b.onclick = () => { const [id, n] = b.dataset.foi.split("|"), p = S.pedidos.find(x => x.id === id), i = p.itens[+n]; i.foi = !i.foi;
+      if (p.itens.every(x => x.foi)) { p.st = 3; salvar(); toast("#" + p.cod + ": tudo entregue", () => { const q = S.pedidos.find(x => x.id === id); if (q) { q.st = 1; q.itens[+n].foi = false } salvar() }) } else salvar() });
+    pintaEspera();
     $$("[data-mais]").forEach(b => b.onclick = () => { const p = S.pedidos.find(x => x.id === b.dataset.mais);
       abrir("<h2>Pedido #" + p.cod + "</h2><p class='sub'>" + nomeMesa(p.mesa) + " · " + fmt(p.total) + '</p><button class="btn sec" data-fecha>Voltar ao painel</button><button class="btn sec" style="color:#ffb4ae" data-c>Cancelar este pedido</button>');
       $("#folha [data-c]").onclick = () => { abrir("<h2>Cancelar mesmo?</h2><p class='sub'>O pedido #" + p.cod + " da " + nomeMesa(p.mesa) + " sai da fila e o cliente vê como cancelado." + (p.pago !== "nao" ? " O cliente já informou o Pix: combine a devolução." : "") + '</p><button class="btn" data-fecha>Não, manter o pedido</button><button class="btn perigo" data-sim>Sim, cancelar</button>');
@@ -545,7 +562,7 @@
 
   addEventListener("storage", e => {
     if (e.key !== KEY) return;
-    const antes = S.pedidos.map(p => ({ id: p.id, st: p.st })); antes.chamados = copia(S.chamados || []);
+    const antes = S.pedidos.map(p => ({ id: p.id, st: p.st, foi: p.itens.map(i => !!i.foi) })); antes.chamados = copia(S.chamados || []);
     S = ler("", null) || novoEstado();
     const tudo = S.pedidos.concat(S.chamados || []), novo = tudo.find(p => !p.st && !p.ok && !vistos.has(p.id)); tudo.forEach(p => vistos.add(p.id));
     pinta(); if (dono && novo) sino(novo); avisaCliente(antes);

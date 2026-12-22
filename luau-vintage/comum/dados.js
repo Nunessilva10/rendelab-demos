@@ -31,6 +31,7 @@ window.LUAU = {
     { id: "pimenta", nome: "Pimenta da casa", preco: 0, cats: ["Espetinhos", "Caldinhos"], on: true }
   ],
   /* busca: palavras sugeridas e apelidos por item (id) */
+  demora: [15, 25],   // minutos de espera para o painel ficar amarelo e vermelho
   termos: ["Carne", "Coração", "Frango", "Queijo", "Bacon", "Misto", "Pão de alho", "Camarão", "Feijão", "Coca-Cola", "Guaraná", "Fanta", "Refrigerante", "Água", "H2O", "Caldinho", "Espetinho"],
   apelidos: { 1: "espeto churrasco", 2: "espeto churrasco", 3: "coalho espeto churrasco", 4: "espeto churrasco", 5: "espeto churrasco", 6: "coalho espeto churrasco", 7: "espeto churrasco", 8: "espeto churrasco", 10: "caldo", 11: "caldo", 12: "refrigerante refri", 13: "refrigerante refri cocacola coke", 14: "refrigerante refri laranja", 15: "agua mineral", 16: "agua mineral", 17: "refrigerante refri cocacola coke 1l garrafa", 18: "refrigerante refri 1l garrafa", 19: "agua saborizada limao", 20: "agua saborizada limao" },
   menu: [
