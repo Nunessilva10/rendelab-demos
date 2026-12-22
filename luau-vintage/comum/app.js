@@ -5,17 +5,19 @@
   const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
   const esc = t => String(t == null ? "" : t).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
   const fmt = n => "R$ " + Number(n).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace(",00", "");
+  /* o indice 2 ("a caminho") nao e mais usado: a mesa e perto, o pedido vai de producao direto para entregue */
+  const ETAPAS = [0, 1, 3], proxima = st => st === 0 ? 1 : 3;
   const ST = ["Recebido", "Em produção", "A caminho", "Entregue", "Cancelado"];
   const INSTA = "https://www.instagram.com/" + D.instagram + "/";
   const ICO_INSTA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17" cy="7" r=".6" fill="currentColor"/></svg>';
   const btnInsta = '<a class="btn insta" href="' + INSTA + '" target="_blank" rel="noopener">' + ICO_INSTA + "Seguir o Luau no Instagram</a>";
 
   /* ---------- guarda ---------- */
-  const KEY = "luau8:" + V;
+  const KEY = "luau9:" + V;
   const ler = (k, d) => { try { const v = localStorage.getItem(KEY + k); return v ? JSON.parse(v) : d } catch (e) { return d } };
   const gravar = (k, v) => { try { localStorage.setItem(KEY + k, JSON.stringify(v)) } catch (e) {} };
   const copia = x => JSON.parse(JSON.stringify(x));
-  const novoEstado = () => ({ menu: copia(D.menu), extras: copia(D.complementos), pedidos: [], mesas: [], chamados: [], prox: 101 });
+  const novoEstado = () => ({ menu: copia(D.menu), extras: copia(D.complementos), pedidos: [], mesas: [], chamados: [], clientes: [], prox: 101 });
   let S = ler("", null) || novoEstado();
   let meus = ler(":meus", []);
   let sacola = [];                       // [{id, qtd, ops:[], obs}]
@@ -162,18 +164,40 @@
       '<div class="total"><span>Total</span><span>' + fmt(totSacola()) + "</span></div></div>" +
       '<div class="card">' + (mesaQR ? '<div class="chipmesa" style="margin:0">' + nomeMesa(mesaQR) + "</div>" :
         '<label for="fmesa" style="margin-top:0">Em qual mesa você está?</label><select id="fmesa"><option value="">Escolha sua mesa</option>' + todasMesas().map(m => '<option value="' + esc(m) + '"' + (form.mesa === m ? " selected" : "") + ">" + nomeMesa(m) + "</option>").join("") + "</select>") +
-      '<label for="fnome">Seu nome (opcional)</label><input id="fnome" maxlength="30" autocomplete="given-name" value="' + esc(form.nome) + '">' +
+      (cad ? '<div class="meucad"><span><b>' + esc(cad.nome) + "</b>" + telBonito(cad.tel) + '</span><button id="editacad">Editar</button></div><input id="fnome" type="hidden" value="' + esc(form.nome) + '">' : '<label for="fnome">Seu nome (opcional)</label><input id="fnome" maxlength="30" autocomplete="given-name" value="' + esc(form.nome) + '">') +
       '<label for="fobsp">Observação do pedido (opcional)</label><textarea id="fobsp" rows="2" maxlength="200" placeholder="Ex.: carne bem passada">' + esc(form.obs) + "</textarea>" +
       '<button class="btn" id="enviar">Enviar pedido · ' + fmt(totSacola()) + '</button><button class="btn sec" data-ir="cardapio">Voltar ao cardápio</button></div>';
     c.querySelectorAll("[data-l]").forEach(b => b.onclick = () => { sacola[+b.dataset.l].qtd += +b.dataset.d; mudouSacola() });
     $("#fnome").oninput = e => form.nome = e.target.value; $("#fobsp").oninput = e => form.obs = e.target.value;
     if ($("#fmesa")) $("#fmesa").onchange = e => form.mesa = e.target.value;
-    $("#enviar").onclick = enviar; ligaIr(c);
+    $("#enviar").onclick = enviar; if ($("#editacad")) $("#editacad").onclick = () => cadastro(); ligaIr(c);
+  }
+  /* ---------- cadastro rapido (opcional): nome e WhatsApp ---------- */
+  let cad = ler(":cad", null), depois = ler(":depois", false);
+  const soNum = t => String(t).replace(/\D/g, "").replace(/^55(?=\d{10,11}$)/, "").slice(0, 11);
+  const telBonito = t => { t = soNum(t); return t.length < 3 ? t : "(" + t.slice(0, 2) + ") " + (t.length > 10 ? t.slice(2, 7) + "-" + t.slice(7) : t.length > 6 ? t.slice(2, 6) + "-" + t.slice(6) : t.slice(2)) };
+  function cadastro(segue) {
+    abrir('<div class="centro"><h2>' + (cad ? "Seus dados" : "Quer deixar seu contato?") + '</h2><p class="sub">' + (segue ? "Assim o Luau fala com você se precisar, e na próxima já está tudo preenchido." : "O Luau usa para falar com você sobre o pedido.") + '</p></div><label for="cnome">Seu nome</label><input id="cnome" maxlength="40" autocomplete="name" value="' + esc(cad ? cad.nome : form.nome) + '"><label for="ctel">WhatsApp com DDD</label><input id="ctel" type="tel" inputmode="numeric" maxlength="19" autocomplete="tel-national" placeholder="(81) 90000-0000" value="' + (cad ? telBonito(cad.tel) : "") + '">' +
+      '<label class="aceite"><input type="checkbox" id="cok"' + (cad && cad.novidades ? " checked" : "") + '><span>Quero receber novidades e promoções do Luau no WhatsApp</span></label><p class="erro" id="cerro" role="alert"></p>' +
+      '<button class="btn" data-salva>' + (segue ? "Salvar e enviar pedido" : "Salvar") + '</button><button class="btn sec" data-depois>' + (segue ? "Deixar para depois e enviar" : "Voltar") + "</button>" + (cad ? '<p class="centro"><button class="tira" id="capaga">Apagar meus dados</button></p>' : ""));
+    const f = $("#folha"), t = $("#ctel"); t.oninput = () => { t.value = telBonito(t.value) };
+    f.querySelector("[data-salva]").onclick = () => {
+      const nome = $("#cnome").value.trim(), tel = soNum(t.value), er = !nome ? ["Escreva seu nome.", "#cnome"] : !/^[1-9]\d9?\d{8}$/.test(tel) ? ["Confira o número: DDD e telefone.", "#ctel"] : null;
+      if (er) { $("#cerro").textContent = er[0]; return $(er[1]).focus() }
+      S.clientes = (S.clientes || []).filter(c => c.tel !== tel && (!cad || c.tel !== cad.tel));
+      cad = { nome, tel, novidades: $("#cok").checked, em: cad ? cad.em : Date.now() }; S.clientes.unshift(cad); gravar(":cad", cad); form.nome = nome;
+      if (segue) segue(); else { salvar(); fechar(); toast("Dados salvos") }
+    };
+    f.querySelector("[data-depois]").onclick = () => { if (!segue) return fechar(); depois = true; gravar(":depois", true); if (!form.nome.trim()) form.nome = $("#cnome").value; segue() };
+    if ($("#capaga")) $("#capaga").onclick = () => { S.clientes = (S.clientes || []).filter(c => c.tel !== cad.tel); S.pedidos.forEach(p => { if (p.tel === cad.tel) { delete p.tel } }); cad = null; gravar(":cad", null); salvar(); fechar(); toast("Seus dados foram apagados") };
   }
   function enviar() {
     const mesa = mesaQR || form.mesa;
     if (!mesa) { $("#fmesa").focus(); return toast("Escolha sua mesa para o pedido chegar até você.") }
-    const p = { id: Date.now() + "-" + Math.random().toString(36).slice(2, 7), cod: String(S.prox++), mesa, nome: form.nome.trim(), obs: form.obs.trim(), total: totSacola(), st: 0, pago: "nao", em: Date.now(),
+    if (cad || depois) envia(mesa); else cadastro(() => envia(mesa));
+  }
+  function envia(mesa) {
+    const p = { id: Date.now() + "-" + Math.random().toString(36).slice(2, 7), cod: String(S.prox++), mesa, nome: form.nome.trim(), tel: cad ? cad.tel : "", obs: form.obs.trim(), total: totSacola(), st: 0, pago: "nao", em: Date.now(),
       itens: sacola.map(l => ({ nome: item(l.id).nome, qtd: l.qtd, un: unit(l), ex: detalhe(l), comp: l.ex.map(e => extra(e).nome) })) };
     S.pedidos.unshift(p); vistos.add(p.id); meus.unshift(p.id); gravar(":meus", meus = meus.slice(0, 20)); gravar(":nome", p.nome);
     sacola = []; form.obs = ""; salvar(); ir("pedidos");
@@ -214,15 +238,15 @@
   function pintaPedidos() {
     const c = $("#pedidos"), l = S.pedidos.filter(p => meus.includes(p.id));
     c.innerHTML = (l.length ? l.map(p => '<div class="ped"><div class="top"><b>Pedido #' + p.cod + '</b><span class="st s' + p.st + '">' + ST[p.st] + '</span></div><p class="meta">' + nomeMesa(p.mesa) + " · " + hora(p.em) + " · " + fmt(p.total) + "</p>" +
-      (p.st < 4 ? '<div class="passos">' + ST.slice(0, 4).map((s, n) => '<span class="' + (n <= p.st ? "on" : "") + (n === p.st && n < 3 ? " agora" : "") + '"><i></i>' + s + "</span>").join("") + "</div>" + lugarFila(p) : "") + lista(p) +
+      (p.st < 4 ? '<div class="passos">' + ETAPAS.map(n => '<span class="' + (n <= p.st ? "on" : "") + (n === p.st && n < 3 ? " agora" : "") + '"><i></i>' + ST[n] + "</span>").join("") + "</div>" + lugarFila(p) : "") + lista(p) +
       (p.st === 4 ? '<span class="pg">Fale com a equipe do Luau</span>' : p.pago === "confirmado" ? '<span class="pg c">Pago ✓</span>' : p.pago === "informado" ? '<span class="pg i">Pix enviado, aguardando o Luau</span>' : '<button class="mini" data-pagar="' + p.id + '">Pagar com Pix · ' + fmt(p.total) + "</button>") + (p.st === 3 ? avalia(p) : "") + "</div>").join("")
       : '<div class="card vazio"><b>Nenhum pedido ainda</b>Quando você pedir, o andamento aparece aqui.</div>') +
-      (l.some(p => p.st < 3) ? cartaoAviso() : "") + '<button class="btn sec" data-ir="cardapio">Voltar ao cardápio</button>' + (l.length ? btnInsta : "");
+      (l.some(p => p.st < 3) ? cartaoAviso() : "") + (l.length && !cad ? '<button class="btn sec" id="fazcad">Deixar meu nome e WhatsApp</button>' : "") + '<button class="btn sec" data-ir="cardapio">Voltar ao cardápio</button>' + (l.length ? btnInsta : "");
     c.querySelectorAll("[data-pagar]").forEach(b => b.onclick = () => pix(b.dataset.pagar)); ligaIr(c);
     c.querySelectorAll("[data-est]").forEach(b => b.onclick = () => { const [id, n] = b.dataset.est.split("|"); rasc[id] = { n: +n, c: (rasc[id] || {}).c || "" }; pintaPedidos() });
     c.querySelectorAll("[data-com]").forEach(t => t.oninput = () => rasc[t.dataset.com].c = t.value);
     c.querySelectorAll("[data-avaliar]").forEach(b => b.onclick = () => { const p = S.pedidos.find(x => x.id === b.dataset.avaliar), x = rasc[p.id]; p.nota = x.n; p.coment = x.c.trim(); p.avEm = Date.now(); delete rasc[p.id]; salvar(); toast("Obrigado pela avaliação!") });
-    if ($("#instalar")) $("#instalar").onclick = instalar; if ($("#avisar")) $("#avisar").onclick = avisar;
+    if ($("#fazcad")) $("#fazcad").onclick = () => cadastro(); if ($("#instalar")) $("#instalar").onclick = instalar; if ($("#avisar")) $("#avisar").onclick = avisar;
   }
 
   /* ---------- instalar na tela inicial + avisos ----------
@@ -235,7 +259,7 @@
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").then(x => sw = x).catch(() => {});
   function cartaoAviso() {
     if (instalado() && !podeAvisar()) return "";
-    return '<div class="card convite"><img src="../comum/icone-app-192.png" alt=""><div><b>Saiba quando seu pedido sair</b><p>' + (instalado() ? "Ative o aviso para saber quando ele estiver a caminho." : "Coloque o Luau na tela inicial e ative o aviso.") + "</p></div>" +
+    return '<div class="card convite"><img src="../comum/icone-app-192.png" alt=""><div><b>Saiba quando seu pedido ficar pronto</b><p>' + (instalado() ? "Ative o aviso e a gente te chama." : "Coloque o Luau na tela inicial e ative o aviso.") + "</p></div>" +
       (instalado() ? "" : '<button class="mini" id="instalar">Instalar no celular</button>') + (podeAvisar() ? '<button class="mini sec" id="avisar">Ativar aviso</button>' : "") + "</div>";
   }
   async function instalar() {
@@ -250,14 +274,14 @@
   }
   async function avisar() {
     const ok = await Notification.requestPermission().catch(() => "denied"); pintaPedidos();
-    if (ok === "granted") { notifica("Aviso ativado", "Você vai saber quando seu pedido estiver a caminho."); toast("Aviso ativado") } else toast("O navegador não liberou os avisos.");
+    if (ok === "granted") { notifica("Aviso ativado", "Você vai saber quando seu pedido andar."); toast("Aviso ativado") } else toast("O navegador não liberou os avisos.");
   }
   function notifica(t, corpo) {
     if (!("Notification" in window) || Notification.permission !== "granted") return;
     const o = { body: corpo, icon: "../comum/icone-app-192.png", tag: "luau", renotify: true, vibrate: [200, 100, 200] };
     if (sw && sw.active) sw.showNotification(t, o).catch(() => {}); else try { new Notification(t, o) } catch (e) {}
   }
-  const AVISO = { 1: "Seu pedido está sendo preparado", 2: "Seu pedido está a caminho da mesa", 3: "Pedido entregue. Bom apetite!", 4: "Seu pedido foi cancelado" };
+  const AVISO = { 1: "Seu pedido está sendo preparado", 3: "Seu pedido chegou. Bom apetite!", 4: "Seu pedido foi cancelado" };
   function avisaCliente(antes) {
     S.pedidos.filter(p => meus.includes(p.id)).forEach(p => { const a = antes.find(x => x.id === p.id); if (a && a.st !== p.st && AVISO[p.st] && p.st > a.st) { toast(AVISO[p.st]); notifica(AVISO[p.st], "Pedido #" + p.cod + " · " + textoMesa(p.mesa)); try { navigator.vibrate && navigator.vibrate(150) } catch (e) {} } });
     (S.chamados || []).filter(c => c.quem === eu && c.ok).forEach(c => { const a = antes.chamados.find(x => x.id === c.id); if (a && !a.ok) { toast("O garçom já está indo até você."); notifica("O garçom está a caminho", textoMesa(c.mesa)) } });
@@ -288,12 +312,12 @@
     const ch = (S.chamados || []).filter(x => !x.ok).sort((a, b) => a.em - b.em);
     $("#chamados").innerHTML = ch.map(x => '<div class="chamado"><div><b>' + nomeMesa(x.mesa) + "</b><span>" + esc(x.motivo) + " · " + hora(x.em) + '</span></div><button class="mini" data-atende="' + x.id + '">Atender</button></div>').join("");
     $$("[data-atende]").forEach(b => b.onclick = () => { const x = S.chamados.find(y => y.id === b.dataset.atende); x.ok = Date.now(); salvar(); toast(nomeMesa(x.mesa).split(" · ")[0] + ": cliente avisado que você está indo", () => { x.ok = false; const y = S.chamados.find(z => z.id === x.id); if (y) y.ok = false; salvar() }) });
-    $("#fila").innerHTML = ab.length ? ab.map(p => '<div class="ped' + (p.st ? "" : " novo") + '"><div class="top"><b>' + nomeMesa(p.mesa) + '</b><span class="st s' + p.st + '">' + ST[p.st] + '</span></div><div class="top"><p class="meta">#' + p.cod + (p.nome ? " · " + esc(p.nome) : "") + " · " + hora(p.em) + " · " + fmt(p.total) + '</p><button class="mais" data-mais="' + p.id + '" aria-label="Mais opções do pedido ' + p.cod + '">⋯</button></div>' + lista(p) +
-      '<div class="top"><button class="mini" data-av="' + p.id + '">' + ["✔ Aceitar e produzir", "Saiu para a mesa", "Marcar entregue"][p.st] + "</button>" +
+    $("#fila").innerHTML = ab.length ? ab.map(p => '<div class="ped' + (p.st ? "" : " novo") + '"><div class="top"><b>' + nomeMesa(p.mesa) + '</b><span class="st s' + p.st + '">' + ST[p.st] + '</span></div><div class="top"><p class="meta">#' + p.cod + (p.nome ? " · " + esc(p.nome) : "") + (p.tel ? " · " + telBonito(p.tel) : "") + " · " + hora(p.em) + " · " + fmt(p.total) + '</p><button class="mais" data-mais="' + p.id + '" aria-label="Mais opções do pedido ' + p.cod + '">⋯</button></div>' + lista(p) +
+      '<div class="top"><button class="mini" data-av="' + p.id + '">' + ["✔ Aceitar e produzir", "✔ Entregue na mesa", "✔ Entregue na mesa"][p.st] + "</button>" +
       (p.pago === "confirmado" ? '<span class="pg c">Pago ✓</span>' : p.pago === "informado" ? '<button class="mini pix" data-conf="' + p.id + '">Pix informado · confirmar</button>' : '<span class="pg">Paga no final</span>') + "</div></div>").join("")
       : '<p class="aviso">Nenhum pedido aberto. Quando um cliente finalizar, ele aparece aqui na hora.</p>';
     const muda = (id, campo, v, msg) => { const p = S.pedidos.find(x => x.id === id), antes = p[campo]; p[campo] = v; salvar(); toast(msg, () => { const q = S.pedidos.find(x => x.id === id); if (q) q[campo] = antes; salvar() }) };
-    $$("[data-av]").forEach(b => b.onclick = () => { const p = S.pedidos.find(x => x.id === b.dataset.av); muda(p.id, "st", p.st + 1, "#" + p.cod + ": " + ST[p.st + 1]) });
+    $$("[data-av]").forEach(b => b.onclick = () => { const p = S.pedidos.find(x => x.id === b.dataset.av); muda(p.id, "st", proxima(p.st), "#" + p.cod + ": " + ST[proxima(p.st)]) });
     $$("[data-mais]").forEach(b => b.onclick = () => { const p = S.pedidos.find(x => x.id === b.dataset.mais);
       abrir("<h2>Pedido #" + p.cod + "</h2><p class='sub'>" + nomeMesa(p.mesa) + " · " + fmt(p.total) + '</p><button class="btn sec" data-fecha>Voltar ao painel</button><button class="btn sec" style="color:#ffb4ae" data-c>Cancelar este pedido</button>');
       $("#folha [data-c]").onclick = () => { abrir("<h2>Cancelar mesmo?</h2><p class='sub'>O pedido #" + p.cod + " da " + nomeMesa(p.mesa) + " sai da fila e o cliente vê como cancelado." + (p.pago !== "nao" ? " O cliente já informou o Pix: combine a devolução." : "") + '</p><button class="btn" data-fecha>Não, manter o pedido</button><button class="btn perigo" data-sim>Sim, cancelar</button>');
@@ -351,7 +375,14 @@
       '<div class="card"><b class="titulo">Mais vendidos</b>' + (top.length ? top.map(([n, x]) => '<div class="rank"><div><span>' + x.q + "× " + esc(n) + "</span><b>" + fmt(x.t) + '</b></div><i style="width:' + Math.round(x.q / mx * 100) + '%"></i></div>').join("") : '<p class="aviso">Ainda sem vendas neste período.</p>') + (Object.keys(co).length ? '<p class="aviso">Complementos: ' + Object.entries(co).sort((a, b) => b[1] - a[1]).map(([n, q]) => q + "× " + esc(n)).join(", ") + "</p>" : "") + "</div>" +
       '<button class="btn sec" id="exemplo">' + (exemplo ? "Voltar aos dados reais" : "Ver com dados de exemplo") + "</button>";
     $$("[data-per]").forEach(b => b.onclick = () => { periodo = b.dataset.per; diaSel = null; mesRef = 0; pintaVendas() });
-    $$("[data-mes]").forEach(b => b.onclick = () => { mesRef += +b.dataset.mes; diaSel = null; pintaVendas() }); $$("[data-dia]").forEach(b => b.onclick = () => { diaSel = diaSel === +b.dataset.dia ? null : +b.dataset.dia; pintaVendas() }); $("#exemplo").onclick = () => { exemplo = exemplo ? null : fazExemplo(); pintaVendas() };
+    $$("[data-mes]").forEach(b => b.onclick = () => { mesRef += +b.dataset.mes; diaSel = null; pintaVendas() }); $$("[data-dia]").forEach(b => b.onclick = () => { diaSel = diaSel === +b.dataset.dia ? null : +b.dataset.dia; pintaVendas() }); $("#exemplo").onclick = () => { exemplo = exemplo ? null : fazExemplo(); pintaVendas(); pintaClientes() };
+  }
+  function pintaClientes() {
+    const l = exemplo ? [["Ana Souza", 5, 1], ["Marcos Lima", 4, 1], ["Juliana Reis", 3, 0], ["Pedro Alves", 2, 1], ["Carla Nunes", 1, 0]].map(([nome, n, nv], i) => ({ nome, tel: "8190000000" + (i + 1), novidades: !!nv, n, t: n * 37 - i * 3, ex: 1 }))
+      : (S.clientes || []).map(c => { const p = S.pedidos.filter(x => x.tel === c.tel && x.st < 4); return Object.assign({ n: p.length, t: p.reduce((a, x) => a + x.total, 0) }, c) });
+    $("#clientes").innerHTML = (exemplo ? '<p class="faixa">Mostrando dados de exemplo</p>' : "") + (l.length ? '<div class="card" style="margin-top:0"><b class="titulo">Cadastrados <small>' + l.length + "</small></b>" + l.map(c => '<div class="cli"><div><b>' + esc(c.nome) + "</b><span>" + telBonito(c.tel) + "</span><small>" + c.n + (c.n === 1 ? " pedido" : " pedidos") + " · " + fmt(c.t) + (c.novidades ? " · aceita novidades" : "") + "</small></div>" + (c.ex ? '<span class="mini sec">WhatsApp</span>' : '<a class="mini sec" target="_blank" rel="noopener" href="https://wa.me/55' + c.tel + '">WhatsApp</a>') + "</div>").join("") + '<button class="btn sec" id="baixacli">Baixar lista</button><p class="aviso">Promoção só para quem marcou que aceita novidades.</p></div>'
+      : '<div class="card vazio" style="margin-top:0"><b>Nenhum cadastro ainda</b>Quem deixa nome e WhatsApp ao pedir aparece aqui.</div>');
+    if ($("#baixacli")) $("#baixacli").onclick = () => { const q = s => '"' + String(s).replace(/^[=+\-@]/, "'$&").replace(/"/g, '""') + '"', a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeffNome;WhatsApp;Pedidos;Total;Aceita novidades\r\n" + l.map(c => [q(c.nome), q(telBonito(c.tel)), c.n, String(c.t).replace(".", ","), c.novidades ? "sim" : "não"].join(";")).join("\r\n")], { type: "text/csv" })); a.download = "clientes-luau.csv"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000) };
   }
   function pintaAval() {
     const l = S.pedidos.filter(p => p.nota).sort((a, b) => b.avEm - a.avEm), m = l.length ? l.reduce((a, p) => a + p.nota, 0) / l.length : 0;
@@ -397,7 +428,7 @@
     x.fillStyle = "#2b1d12"; x.font = '700 46px "DM Sans"'; x.fillText("Escaneie e peça", 500, 1220); x.font = '400 30px "DM Sans"'; x.fillStyle = "#6b5236"; x.fillText("@" + D.instagram, 500, 1275);
     const a = document.createElement("a"); a.href = c.toDataURL("image/png"); a.download = "luau-qr-" + textoMesa(m).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9]+/g, "-").toLowerCase() + ".png"; document.body.appendChild(a); a.click(); a.remove();
   }
-  $("#zerar").onclick = () => { abrir('<h2>Zerar os testes?</h2><p class="sub">Apaga os pedidos e volta o cardápio ao original neste navegador.</p><button class="btn sec" data-fecha>Voltar</button><button class="btn perigo" data-z>Zerar</button>'); $("#folha [data-z]").onclick = () => { S = novoEstado(); meus = []; exemplo = null; gravar(":meus", meus); sacola = []; fechar(); salvar() } };
+  $("#zerar").onclick = () => { abrir('<h2>Zerar os testes?</h2><p class="sub">Apaga os pedidos e volta o cardápio ao original neste navegador.</p><button class="btn sec" data-fecha>Voltar</button><button class="btn perigo" data-z>Zerar</button>'); $("#folha [data-z]").onclick = () => { S = novoEstado(); meus = []; exemplo = null; cad = null; depois = false; gravar(":cad", null); gravar(":depois", false); gravar(":meus", meus); sacola = []; fechar(); salvar() } };
 
   function login() {
     abrir('<h2>Área do dono</h2><p class="sub">Digite o PIN. Na demonstração é 1234.</p><input id="pin" type="password" inputmode="numeric" maxlength="8" aria-label="PIN"><button class="btn" data-ok>Entrar</button>');
@@ -449,7 +480,7 @@
   }
   addEventListener("resize", () => moveBarra(true));
 
-  function pinta() { document.body.classList.toggle("dono", dono); pintaCardapio(); pintaSacola(); pintaPedidos(); pintaGarcom(); pintaNav(); if (dono) { pintaFila(); pintaProdutos(); pintaQR(); pintaVendas(); pintaAval(); mostraAba() } }
+  function pinta() { document.body.classList.toggle("dono", dono); pintaCardapio(); pintaSacola(); pintaPedidos(); pintaGarcom(); pintaNav(); if (dono) { pintaFila(); pintaProdutos(); pintaQR(); pintaVendas(); pintaClientes(); pintaAval(); mostraAba() } }
 
   addEventListener("storage", e => {
     if (e.key !== KEY) return;
