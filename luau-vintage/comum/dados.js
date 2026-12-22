@@ -43,11 +43,11 @@ window.LUAU = {
     { id: 12, cat: "Bebidas", nome: "Guaraná Antarctica (lata)", preco: 7, foto: "lata-guarana.jpg" },
     { id: 13, cat: "Bebidas", nome: "Coca-Cola Zero (lata)", preco: 8, foto: "lata-cola-zero.jpg" },
     { id: 14, cat: "Bebidas", nome: "Fanta (lata)", preco: 7, foto: "lata-laranja.jpg" },
-    { id: 15, cat: "Bebidas", nome: "Água sem gás", preco: 3 },
-    { id: 16, cat: "Bebidas", nome: "Água com gás", preco: 4 },
+    { id: 15, cat: "Bebidas", nome: "Água sem gás", preco: 3, foto: "agua-sem-gas.jpg" },
+    { id: 16, cat: "Bebidas", nome: "Água com gás", preco: 4, foto: "agua-com-gas.jpg" },
     { id: 17, cat: "Bebidas", nome: "Coca-Cola 1 litro", preco: 15, foto: "garrafa-cola.jpg" },
-    { id: 18, cat: "Bebidas", nome: "Guaraná Antarctica 1 litro", preco: 12 },
-    { id: 19, cat: "Bebidas", nome: "H2O Limão", preco: 8 },
-    { id: 20, cat: "Bebidas", nome: "H2O Limoneto", preco: 8 }
+    { id: 18, cat: "Bebidas", nome: "Guaraná Antarctica 1 litro", preco: 12, foto: "garrafa-guarana.jpg" },
+    { id: 19, cat: "Bebidas", nome: "H2O Limão", preco: 8, foto: "agua-limao.jpg" },
+    { id: 20, cat: "Bebidas", nome: "H2O Limoneto", preco: 8, foto: "agua-limao-siciliano.jpg" }
   ]
 };

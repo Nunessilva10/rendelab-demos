@@ -4,14 +4,14 @@
   const D = window.LUAU, V = document.body.dataset.v, IMG = "../comum/img/";
   const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
   const esc = t => String(t == null ? "" : t).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
-  const fmt = n => "R$ " + Number(n).toFixed(2).replace(".", ",").replace(",00", "");
+  const fmt = n => "R$ " + Number(n).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace(",00", "");
   const ST = ["Recebido", "Em produção", "A caminho", "Entregue", "Cancelado"];
   const INSTA = "https://www.instagram.com/" + D.instagram + "/";
   const ICO_INSTA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17" cy="7" r=".6" fill="currentColor"/></svg>';
   const btnInsta = '<a class="btn insta" href="' + INSTA + '" target="_blank" rel="noopener">' + ICO_INSTA + "Seguir o Luau no Instagram</a>";
 
   /* ---------- guarda ---------- */
-  const KEY = "luau7:" + V;
+  const KEY = "luau8:" + V;
   const ler = (k, d) => { try { const v = localStorage.getItem(KEY + k); return v ? JSON.parse(v) : d } catch (e) { return d } };
   const gravar = (k, v) => { try { localStorage.setItem(KEY + k, JSON.stringify(v)) } catch (e) {} };
   const copia = x => JSON.parse(JSON.stringify(x));
@@ -22,6 +22,7 @@
   let form = { nome: ler(":nome", ""), obs: "", mesa: "" };
   let tela = "cardapio", dono = false, vistos = new Set(S.pedidos.map(p => p.id));
   try { dono = sessionStorage.getItem(KEY + ":dono") === "1" } catch (e) {}
+  if (/[?&]vista=cliente/.test(location.search)) dono = false;   // usado na apresentacao, com cliente e painel lado a lado
 
   /* ---------- mesa: vem do QR. Sem QR, pergunta so na hora de pedir ---------- */
   const limpaMesa = t => String(t || "").replace(/[<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 24);
@@ -44,7 +45,7 @@
   function salvar() { gravar("", S); pinta() }
 
   /* ---------- folha, aviso, sino ---------- */
-  function abrir(html) { $("#folha").innerHTML = html; $("#modal").classList.add("on"); $("#folha").scrollTop = 0; historico(); $$("#folha [data-fecha]").forEach(b => b.onclick = fechar) }
+  function abrir(html) { $("#toast").classList.remove("on"); $("#folha").innerHTML = html; $("#modal").classList.add("on"); $("#folha").scrollTop = 0; historico(); $$("#folha [data-fecha]").forEach(b => b.onclick = fechar) }
   function fechar() { $("#modal").classList.remove("on"); historico() }
 
   /* Botao/gesto de voltar do celular: fecha a folha ou volta ao cardapio, em vez de sair do app */
@@ -234,13 +235,18 @@
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").then(x => sw = x).catch(() => {});
   function cartaoAviso() {
     if (instalado() && !podeAvisar()) return "";
-    return '<div class="card convite"><img src="../comum/agua-viva.png" alt=""><div><b>Saiba quando seu pedido sair</b><p>' + (instalado() ? "Ative o aviso para saber quando ele estiver a caminho." : "Coloque o Luau na tela inicial e ative o aviso.") + "</p></div>" +
+    return '<div class="card convite"><img src="../comum/icone-app-192.png" alt=""><div><b>Saiba quando seu pedido sair</b><p>' + (instalado() ? "Ative o aviso para saber quando ele estiver a caminho." : "Coloque o Luau na tela inicial e ative o aviso.") + "</p></div>" +
       (instalado() ? "" : '<button class="mini" id="instalar">Instalar no celular</button>') + (podeAvisar() ? '<button class="mini sec" id="avisar">Ativar aviso</button>' : "") + "</div>";
   }
   async function instalar() {
     if (convite) { convite.prompt(); await convite.userChoice.catch(() => {}); convite = null; return pintaPedidos() }
-    const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
-    abrir("<h2>Instalar no celular</h2><ol class='guia'>" + (ios ? "<li>Toque no botão <b>Compartilhar</b> do Safari</li><li>Escolha <b>Adicionar à Tela de Início</b></li><li>Abra o Luau pelo ícone novo e ative o aviso</li>" : "<li>Toque nos <b>três pontinhos</b> do navegador</li><li>Escolha <b>Instalar app</b> ou <b>Adicionar à tela inicial</b></li><li>Pronto, o Luau vira um ícone no seu celular</li>") + '</ol><button class="btn" data-fecha>Entendi</button>');
+    const ua = navigator.userAgent, ios = /iphone|ipad|ipod/i.test(ua), cel = ios || /android/i.test(ua), fox = /firefox|fxios/i.test(ua);
+    const passos = ios ? ["Toque em <b>Compartilhar</b> (o quadrado com a seta para cima)", "Escolha <b>Adicionar à Tela de Início</b>", "Abra o Luau pelo ícone novo e ative o aviso"]
+      : cel && fox ? ["Toque nos <b>três pontinhos</b> do Firefox", "Escolha <b>Adicionar à tela inicial</b>", "Confirme em <b>Adicionar</b>"]
+      : cel ? ["Toque nos <b>três pontinhos</b> no canto do navegador", "Escolha <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>", "Confirme em <b>Instalar</b>"]
+      : fox ? ["O Firefox do computador não instala sites", "Abra este endereço no <b>Chrome</b> ou no <b>Edge</b>, ou no seu celular", "Lá o botão Instalar funciona com um toque"]
+      : ["Clique no ícone de <b>instalar</b> na barra de endereço, do lado direito", "Confirme em <b>Instalar</b>"];
+    abrir('<div class="centro"><img class="icoapp" src="../comum/icone-app-192.png" alt=""><h2>' + (!cel && fox ? "Instale pelo celular" : "Luau na sua tela inicial") + "</h2></div><ol class='guia'>" + passos.map(p => "<li><span>" + p + "</span></li>").join("") + '</ol><button class="btn" data-fecha>Entendi</button>');
   }
   async function avisar() {
     const ok = await Notification.requestPermission().catch(() => "denied"); pintaPedidos();
@@ -248,23 +254,23 @@
   }
   function notifica(t, corpo) {
     if (!("Notification" in window) || Notification.permission !== "granted") return;
-    const o = { body: corpo, icon: "../comum/icone-192.png", tag: "luau", renotify: true, vibrate: [200, 100, 200] };
+    const o = { body: corpo, icon: "../comum/icone-app-192.png", tag: "luau", renotify: true, vibrate: [200, 100, 200] };
     if (sw && sw.active) sw.showNotification(t, o).catch(() => {}); else try { new Notification(t, o) } catch (e) {}
   }
   const AVISO = { 1: "Seu pedido está sendo preparado", 2: "Seu pedido está a caminho da mesa", 3: "Pedido entregue. Bom apetite!", 4: "Seu pedido foi cancelado" };
   function avisaCliente(antes) {
     S.pedidos.filter(p => meus.includes(p.id)).forEach(p => { const a = antes.find(x => x.id === p.id); if (a && a.st !== p.st && AVISO[p.st] && p.st > a.st) { toast(AVISO[p.st]); notifica(AVISO[p.st], "Pedido #" + p.cod + " · " + textoMesa(p.mesa)); try { navigator.vibrate && navigator.vibrate(150) } catch (e) {} } });
-    (S.chamados || []).filter(c => c.quem === eu && c.ok).forEach(c => { const a = antes.chamados.find(x => x.id === c.id); if (a && !a.ok) toast("O garçom já está indo até você.") });
+    (S.chamados || []).filter(c => c.quem === eu && c.ok).forEach(c => { const a = antes.chamados.find(x => x.id === c.id); if (a && !a.ok) { toast("O garçom já está indo até você."); notifica("O garçom está a caminho", textoMesa(c.mesa)) } });
   }
 
   /* ---------- chamar o garcom ---------- */
   let eu = ler(":eu", ""); if (!eu) { eu = Math.random().toString(36).slice(2); gravar(":eu", eu) }
   const MOTIVOS = [["Fechar a conta", "M7 3h10v18l-2.5-1.7L12 21l-2.5-1.7L7 21zM10 8h4M10 12h4"], ["Fazer uma pergunta", "M9 9a3 3 0 1 1 4 2.8c-.8.4-1 1-1 1.7M12 17.5v.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"], ["Talher ou guardanapo", "M7 3v7a2 2 0 0 0 4 0V3M9 12v9M16 3c-2 2-2 6 0 8v10"], ["Limpar a mesa", "M4 20h16M7 16l9-9 3 3-6 6zM14 5l5 5"]];
   function pintaGarcom() {
-    const c = $("#garcom"), ab = (S.chamados || []).find(x => x.quem === eu && !x.ok);
+    const c = $("#garcom"), ab = (S.chamados || []).find(x => x.quem === eu && !x.fim && (!x.ok || Date.now() - x.ok < 9e5));
     if (ab) {
-      c.innerHTML = '<div class="card centro chamando"><div class="onda"><img src="../comum/agua-viva.png" alt=""></div><h2>Garçom a caminho</h2><p class="sub">' + nomeMesa(ab.mesa) + " · " + esc(ab.motivo) + " · " + hora(ab.em) + '</p><button class="btn sec" id="desiste">Não preciso mais</button></div>';
-      $("#desiste").onclick = () => { S.chamados = S.chamados.filter(x => x.id !== ab.id); salvar(); toast("Chamado cancelado") }; return;
+      c.innerHTML = '<div class="card centro chamando' + (ab.ok ? " vem" : "") + '"><div class="onda"><img src="../comum/agua-viva.png" alt=""></div><h2>' + (ab.ok ? "O garçom está a caminho" : "Chamado enviado") + '</h2><p class="sub">' + (ab.ok ? "O Luau viu seu chamado e já está indo até você." : "O Luau recebeu e responde aqui.") + "<br>" + nomeMesa(ab.mesa) + " · " + esc(ab.motivo) + " · " + hora(ab.em) + '</p><button class="btn sec" id="desiste">' + (ab.ok ? "Já fui atendido" : "Não preciso mais") + "</button></div>";
+      $("#desiste").onclick = () => { if (ab.ok) S.chamados.find(x => x.id === ab.id).fim = true; else S.chamados = S.chamados.filter(x => x.id !== ab.id); salvar(); toast(ab.ok ? "Que bom! Se precisar, é só chamar." : "Chamado cancelado") }; return;
     }
     c.innerHTML = (mesaQR ? "" : '<label for="gmesa">Em qual mesa você está?</label><select id="gmesa"><option value="">Escolha sua mesa</option>' + todasMesas().map(m => '<option value="' + esc(m) + '"' + (form.mesa === m ? " selected" : "") + ">" + nomeMesa(m) + "</option>").join("") + "</select>") +
       '<div class="motivos">' + MOTIVOS.map(([t, d]) => '<button data-mot="' + t + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="' + d + '"/></svg>' + t + "</button>").join("") + "</div>";
@@ -281,7 +287,7 @@
     $("#bNovos").textContent = novos; $("#bNovos").hidden = !novos;
     const ch = (S.chamados || []).filter(x => !x.ok).sort((a, b) => a.em - b.em);
     $("#chamados").innerHTML = ch.map(x => '<div class="chamado"><div><b>' + nomeMesa(x.mesa) + "</b><span>" + esc(x.motivo) + " · " + hora(x.em) + '</span></div><button class="mini" data-atende="' + x.id + '">Atender</button></div>').join("");
-    $$("[data-atende]").forEach(b => b.onclick = () => { const x = S.chamados.find(y => y.id === b.dataset.atende); x.ok = true; salvar(); toast("Chamado atendido", () => { x.ok = false; const y = S.chamados.find(z => z.id === x.id); if (y) y.ok = false; salvar() }) });
+    $$("[data-atende]").forEach(b => b.onclick = () => { const x = S.chamados.find(y => y.id === b.dataset.atende); x.ok = Date.now(); salvar(); toast(nomeMesa(x.mesa).split(" · ")[0] + ": cliente avisado que você está indo", () => { x.ok = false; const y = S.chamados.find(z => z.id === x.id); if (y) y.ok = false; salvar() }) });
     $("#fila").innerHTML = ab.length ? ab.map(p => '<div class="ped' + (p.st ? "" : " novo") + '"><div class="top"><b>' + nomeMesa(p.mesa) + '</b><span class="st s' + p.st + '">' + ST[p.st] + '</span></div><div class="top"><p class="meta">#' + p.cod + (p.nome ? " · " + esc(p.nome) : "") + " · " + hora(p.em) + " · " + fmt(p.total) + '</p><button class="mais" data-mais="' + p.id + '" aria-label="Mais opções do pedido ' + p.cod + '">⋯</button></div>' + lista(p) +
       '<div class="top"><button class="mini" data-av="' + p.id + '">' + ["✔ Aceitar e produzir", "Saiu para a mesa", "Marcar entregue"][p.st] + "</button>" +
       (p.pago === "confirmado" ? '<span class="pg c">Pago ✓</span>' : p.pago === "informado" ? '<button class="mini pix" data-conf="' + p.id + '">Pix informado · confirmar</button>' : '<span class="pg">Paga no final</span>') + "</div></div>").join("")
@@ -309,32 +315,43 @@
     $$("[data-pr]").forEach(b => b.onchange = () => { const v = parseFloat(b.value.replace(",", ".")), i = item(b.dataset.pr); if (v > 0) { i.preco = v; b.blur(); salvar(); toast("Preço atualizado") } else b.value = i.preco.toFixed(2).replace(".", ",") });
   }
   /* ---------- vendas e avaliacoes (vieram da tapiocaria) ---------- */
-  let periodo = "hoje", exemplo = null;
+  let periodo = "hoje", exemplo = null, mesRef = 0, diaSel = null;
   function fazExemplo() {
     const r = []; let n = 0; const rnd = () => (n = (n * 9301 + 49297) % 233280) / 233280, m = D.menu;
-    for (let d = 0; d < 7; d++) { const q = d === 0 ? 14 : [0, 5, 6].includes(new Date(Date.now() - d * 864e5).getDay()) ? 16 + Math.floor(rnd() * 14) : 0;
+    for (let d = 0; d < 75; d++) { const q = d === 0 ? 14 : [0, 5, 6].includes(new Date(Date.now() - d * 864e5).getDay()) ? 16 + Math.floor(rnd() * 14) : 0;
       for (let k = 0; k < q; k++) { const t = new Date(Date.now() - d * 864e5); t.setHours(18 + Math.floor(Math.sqrt(rnd()) * 5), Math.floor(rnd() * 60)); const it = [1, 2, 3].slice(0, 1 + Math.floor(rnd() * 3)).map(() => { const i = m[Math.floor(rnd() * rnd() * m.length)], c = rnd() > .7 ? [D.complementos[Math.floor(rnd() * 3)]] : []; return { nome: i.nome, qtd: 1 + Math.floor(rnd() * 2), un: i.preco + c.reduce((a, x) => a + x.preco, 0), comp: c.map(x => x.nome) } });
         r.push({ id: "x" + r.length, em: +t, st: rnd() > .04 ? 3 : 4, pago: rnd() > .35 ? "confirmado" : "nao", itens: it, total: it.reduce((a, i) => a + i.un * i.qtd, 0), nota: rnd() > .6 ? 4 + Math.round(rnd()) : 0 }) } }
     return r;
   }
   const mesmoDia = (a, b) => new Date(a).toDateString() === new Date(b).toDateString();
   function barras(cols) { const mx = Math.max(1, ...cols.map(c => c.v)); return '<div class="graf">' + cols.map(c => '<div class="' + (c.on ? "on" : "") + '"><b>' + (c.v ? Math.round(c.v) : "") + '</b><i style="height:' + Math.max(3, Math.round(c.v / mx * 100)) + 'px"></i><span>' + c.t + "</span></div>").join("") + "</div>" }
+  const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+  function calendario(m0, noMes, soma) {
+    const n = new Date(m0.getFullYear(), m0.getMonth() + 1, 0).getDate(), hoje = new Date(), dias = [];
+    for (let d = 1; d <= n; d++) dias.push(soma(noMes.filter(p => p.st < 4 && new Date(p.em).getDate() === d)));
+    const mx = Math.max(1, ...dias);
+    return '<div class="card cal"><div class="calcab"><button data-mes="-1" aria-label="Mês anterior">‹</button><b>' + MESES[m0.getMonth()] + " " + m0.getFullYear() + '</b><button data-mes="1" aria-label="Próximo mês"' + (mesRef >= 0 ? " disabled" : "") + '>›</button></div><div class="dias">' + ["D", "S", "T", "Q", "Q", "S", "S"].map(x => "<span>" + x + "</span>").join("") + "<span></span>".repeat(m0.getDay()) +
+      dias.map((v, i) => '<button data-dia="' + (i + 1) + '" class="' + (v ? "cv" : "") + (v > mx * .6 ? " forte" : "") + (diaSel === i + 1 ? " sel" : "") + (mesmoDia(new Date(m0.getFullYear(), m0.getMonth(), i + 1), hoje) ? " hj" : "") + '" style="--f:' + (v ? (.2 + .8 * v / mx).toFixed(2) : 0) + '"' + (v ? "" : " disabled") + ' aria-label="Dia ' + (i + 1) + (v ? ", " + fmt(v) : ", sem vendas") + '"><b>' + (i + 1) + "</b>" + (v ? "<small>" + Math.round(v) + "</small>" : "") + "</button>").join("") + '</div><p class="aviso">' + (diaSel ? "Toque no dia de novo para ver o mês inteiro." : "Toque em um dia para ver só ele. Quanto mais forte a cor, maior a venda.") + "</p></div>";
+  }
   function pintaVendas() {
     const base = exemplo || S.pedidos, ini = new Date(); ini.setHours(0, 0, 0, 0); ini.setDate(ini.getDate() - 6);
-    const l = base.filter(p => periodo === "hoje" ? mesmoDia(p.em, Date.now()) : p.em >= +ini), v = l.filter(p => p.st < 4), soma = a => a.reduce((t, p) => t + p.total, 0);
+    const m0 = new Date(); m0.setHours(0, 0, 0, 0); m0.setDate(1); m0.setMonth(m0.getMonth() + mesRef); const m1 = new Date(m0); m1.setMonth(m1.getMonth() + 1);
+    const noMes = base.filter(p => p.em >= +m0 && p.em < +m1), soma = a => a.reduce((t, p) => t + p.total, 0), porHora = periodo === "hoje" || (periodo === "mes" && diaSel);
+    const l = periodo === "mes" ? (diaSel ? noMes.filter(p => new Date(p.em).getDate() === diaSel) : noMes) : base.filter(p => periodo === "hoje" ? mesmoDia(p.em, Date.now()) : p.em >= +ini), v = l.filter(p => p.st < 4);
     const pagos = soma(v.filter(p => p.pago === "confirmado")), falta = soma(v) - pagos, canc = l.filter(p => p.st === 4), it = {}, co = {};
     v.forEach(p => p.itens.forEach(i => { const x = it[i.nome] = it[i.nome] || { q: 0, t: 0 }; x.q += i.qtd; x.t += (i.un || 0) * i.qtd; (i.comp || []).forEach(c => co[c] = (co[c] || 0) + i.qtd) }));
     const top = Object.entries(it).sort((a, b) => b[1].q - a[1].q).slice(0, 6), mx = top.length ? top[0][1].q : 1, h = new Date().getHours();
-    const cols = periodo === "hoje" ? [18, 19, 20, 21, 22].map(x => ({ t: x + "h", on: h === x, v: soma(v.filter(p => { const y = new Date(p.em).getHours(); return x === 18 ? y >= 6 && y <= 18 : x === 22 ? y >= 22 || y < 6 : y === x })) }))
+    const cols = porHora ? [18, 19, 20, 21, 22].map(x => ({ t: x + "h", on: periodo === "hoje" && h === x, v: soma(v.filter(p => { const y = new Date(p.em).getHours(); return x === 18 ? y >= 6 && y <= 18 : x === 22 ? y >= 22 || y < 6 : y === x })) }))
       : [6, 5, 4, 3, 2, 1, 0].map(d => { const t = new Date(); t.setDate(t.getDate() - d); return { t: d ? ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"][t.getDay()] : "hoje", on: !d, v: soma(v.filter(p => mesmoDia(p.em, t))) } });
-    $("#vendas").innerHTML = '<div class="abas mini-abas"><button data-per="hoje" class="' + (periodo === "hoje" ? "on" : "") + '">Hoje</button><button data-per="semana" class="' + (periodo !== "hoje" ? "on" : "") + '">7 dias</button></div>' +
-      (exemplo ? '<p class="faixa">Mostrando dados de exemplo</p>' : "") +
-      '<div class="card destaque-v"><span>Total vendido</span><strong>' + fmt(soma(v)) + "</strong><p>" + v.length + (v.length === 1 ? " pedido" : " pedidos") + " · ticket médio " + fmt(v.length ? soma(v) / v.length : 0) + "</p></div>" +
-      '<div class="card"><b class="titulo">' + (periodo === "hoje" ? "Por horário" : "Por dia") + ' <small>em R$</small></b>' + barras(cols) + "</div>" +
+    $("#vendas").innerHTML = '<div class="abas mini-abas"><button data-per="hoje" class="' + (periodo === "hoje" ? "on" : "") + '">Hoje</button><button data-per="semana" class="' + (periodo === "semana" ? "on" : "") + '">7 dias</button><button data-per="mes" class="' + (periodo === "mes" ? "on" : "") + '">Mês</button></div>' +
+      (periodo === "mes" ? calendario(m0, noMes, soma) : "") + (exemplo ? '<p class="faixa">Mostrando dados de exemplo</p>' : "") +
+      '<div class="card destaque-v"><span>Total vendido' + (periodo !== "mes" ? "" : diaSel ? " em " + diaSel + " de " + MESES[m0.getMonth()] : " em " + MESES[m0.getMonth()]) + '</span><strong>' + fmt(soma(v)) + "</strong><p>" + v.length + (v.length === 1 ? " pedido" : " pedidos") + " · ticket médio " + fmt(v.length ? soma(v) / v.length : 0) + "</p></div>" +
+      (periodo === "mes" && !diaSel ? "" : '<div class="card"><b class="titulo">' + (porHora ? "Por horário" : "Por dia") + ' <small>em R$</small></b>' + barras(cols) + "</div>") +
       '<div class="card"><b class="titulo">Caixa</b><div class="seg"><i style="flex:' + pagos + ';background:var(--ok)"></i><i style="flex:' + falta + ';background:var(--ambar)"></i></div><div class="toggle"><span>Pix confirmado</span><b>' + fmt(pagos) + '</b></div><div class="toggle"><span>Falta receber ou confirmar</span><b>' + fmt(falta) + '</b></div><div class="toggle" style="border:0"><span>Cancelados (' + canc.length + ")</span><b>" + fmt(soma(canc)) + "</b></div></div>" +
       '<div class="card"><b class="titulo">Mais vendidos</b>' + (top.length ? top.map(([n, x]) => '<div class="rank"><div><span>' + x.q + "× " + esc(n) + "</span><b>" + fmt(x.t) + '</b></div><i style="width:' + Math.round(x.q / mx * 100) + '%"></i></div>').join("") : '<p class="aviso">Ainda sem vendas neste período.</p>') + (Object.keys(co).length ? '<p class="aviso">Complementos: ' + Object.entries(co).sort((a, b) => b[1] - a[1]).map(([n, q]) => q + "× " + esc(n)).join(", ") + "</p>" : "") + "</div>" +
       '<button class="btn sec" id="exemplo">' + (exemplo ? "Voltar aos dados reais" : "Ver com dados de exemplo") + "</button>";
-    $$("[data-per]").forEach(b => b.onclick = () => { periodo = b.dataset.per; pintaVendas() }); $("#exemplo").onclick = () => { exemplo = exemplo ? null : fazExemplo(); pintaVendas() };
+    $$("[data-per]").forEach(b => b.onclick = () => { periodo = b.dataset.per; diaSel = null; mesRef = 0; pintaVendas() });
+    $$("[data-mes]").forEach(b => b.onclick = () => { mesRef += +b.dataset.mes; diaSel = null; pintaVendas() }); $$("[data-dia]").forEach(b => b.onclick = () => { diaSel = diaSel === +b.dataset.dia ? null : +b.dataset.dia; pintaVendas() }); $("#exemplo").onclick = () => { exemplo = exemplo ? null : fazExemplo(); pintaVendas() };
   }
   function pintaAval() {
     const l = S.pedidos.filter(p => p.nota).sort((a, b) => b.avEm - a.avEm), m = l.length ? l.reduce((a, p) => a + p.nota, 0) / l.length : 0;
