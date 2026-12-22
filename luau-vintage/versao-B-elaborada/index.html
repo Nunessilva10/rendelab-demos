@@ -1,237 +1,71 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Luau Vintage · Cardápio com Fotos (Versão B)</title>
-  <meta name="description" content="Cardápio visual com fotos e adicionais da Luau Vintage Espetaria na Orla do Janga.">
-  <meta name="robots" content="noindex, nofollow">
-  <meta name="theme-color" content="#18100B">
-  <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700;9..40,800&family=Pirata+One&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/tokens.css">
-  <link rel="stylesheet" href="css/components.css">
-  <link rel="stylesheet" href="css/app.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Luau Vintage Espetaria · Cardápio</title>
+<meta name="description" content="Peça pelo celular, direto da sua mesa na areia da Orla do Janga.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#120d0a">
+<link rel="icon" href="../comum/agua-viva.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pirata+One&family=Cinzel:wght@600;700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../comum/estilo.css?v=4">
 </head>
-<body>
-  <!-- Faixa de demonstracao local -->
-  <div class="demo-bar">
-    <span><strong>Versão B · Com Fotos</strong> · Demo local (preços [CONFIRMAR])</span>
-    <div class="demo-switch" role="group" aria-label="Alternar visão da demonstração">
-      <button type="button" id="switchClientBtn" class="is-active">Cliente</button>
-      <button type="button" id="switchAdminBtn">Painel do dono</button>
-    </div>
-  </div>
+<body data-v="B"><!-- versao com fotos -->
+<div class="modo-dono">Você está no modo dono<button id="irPainel">Abrir painel</button><button id="sairDono">Sair</button></div>
 
-  <!-- VISAO DO CLIENTE -->
-  <main id="clientRoot" class="screen is-active">
-    <!-- Capa + circulo logo -->
-    <header class="store-top">
-      <div class="cover">
-        <img src="img/capa-luau.svg" alt="Mesas na areia à noite com luzinhas na orla">
-      </div>
-      <div class="store-head">
-        <div class="store-circle">
-          <img src="icon.svg" alt="Emblema Luau Vintage">
-        </div>
-        <h1 class="store-title">Luau Vintage</h1>
-        <p class="store-sub">Espetaria pé na areia · Orla do Janga, Paulista</p>
-        <div class="store-pills">
-          <span class="open-badge"><i></i>Aberto · Qua a Dom, 18h às 23h</span>
-          <button type="button" class="mesa-pill" id="mesaPillBtn">
-            <strong id="mesaPillText">Mesa A3 · Pé na areia</strong>
-            <span>Trocar</span>
-          </button>
-        </div>
-      </div>
-    </header>
+<div id="topo">
+  <div class="capa"><img src="../comum/img/capa.jpg" alt="Mesas na areia à noite, com luzinhas no guarda-sol"></div>
+  <header>
+    <div class="logo"><img src="../comum/agua-viva.svg" alt="Água-viva, símbolo do Luau Vintage"></div>
+    <h1>Luau Vintage<small>Espetaria</small></h1>
+    <p class="tag">Carne espetada na brasa, pé na areia · Orla do Janga, Paulista</p>
+    <div class="status"><i class="dot" id="dot"></i><span id="aberto"></span></div>
+    <div class="chipmesa" id="mesa" hidden></div>
+  </header>
+</div>
 
-    <!-- Pilula de pedido em andamento -->
-    <div class="active-order-strip" id="activeOrderStrip">
-      <button type="button" class="order-pill-btn" id="activeOrderBtn">
-        <i aria-hidden="true"></i>
-        <span id="activeOrderText">Pedido ativo · Ver</span>
-      </button>
-    </div>
+<main>
+  <section class="tela" id="t-cardapio"><div class="wrap" id="menu"></div></section>
+  <section class="tela" id="t-sacola"><div class="wrap"><h2>Sua sacola</h2><div id="sacola"></div></div></section>
+  <section class="tela" id="t-pedidos"><div class="wrap"><h2>Seus pedidos</h2><p class="sub">O andamento muda sozinho quando o Luau atualiza.</p><div id="pedidos"></div></div></section>
 
-    <!-- Tela Cardapio -->
-    <div id="menuView" class="screen is-active">
-      <div class="sticky-nav">
-        <div class="wrap">
-          <div class="cat-bar" id="catBar">
-            <button type="button" class="search-btn" id="searchBtn" aria-label="Buscar no cardápio">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="11" cy="11" r="7"></circle>
-                <path d="m20 20-3.5-3.5"></path>
-              </svg>
-            </button>
-            <nav class="cat-scroll" id="catScroll" aria-label="Categorias"></nav>
-            <div class="search-box">
-              <input type="search" id="searchInput" placeholder="Buscar espeto, porção ou bebida..." autocomplete="off">
-              <button type="button" id="searchClear" aria-label="Fechar busca">×</button>
-            </div>
-          </div>
-        </div>
-      </div>
+  <section class="tela" id="t-painel"><div class="wrap">
+    <h2>Painel do dono</h2>
+    <p class="sub">Só o Luau acessa. Pedidos chegam aqui na hora, com o número da mesa.</p>
+    <div class="card" style="margin-top:0"><span class="titulo">Pedidos da noite<span class="badge" id="bNovos">0</span></span><div id="fila"></div></div>
+    <div class="kpis"><div class="kpi"><b id="kAb">0</b><span>em aberto</span></div><div class="kpi"><b id="kEn">0</b><span>entregues hoje</span></div><div class="kpi"><b id="kTo">R$ 0</b><span>pedidos hoje</span></div></div>
+    <details class="card"><summary>Itens esgotados</summary><p class="aviso">Desligue o que acabou e o cardápio atualiza na hora.</p><div id="esg"></div></details>
+    <details class="card"><summary>Produtos e preços</summary><div id="prod"></div>
+      <div class="dupla"><div><label for="nNome">Novo item</label><input id="nNome" maxlength="50"></div><div><label for="nPreco">Preço</label><input id="nPreco" inputmode="decimal"></div></div>
+      <label for="nCat">Categoria</label><select id="nCat"></select><button class="btn" id="nAdd">Adicionar ao cardápio</button></details>
+    <details class="card"><summary>Finalizados</summary><div id="fim"></div></details>
+    <details class="card" id="dQR"><summary>QR codes das mesas</summary><p class="aviso">O cliente escaneia e o pedido já sai com a mesa certa.</p><div class="qrs" id="qrs"></div></details>
+    <button class="btn sec" id="sair2">Sair do painel</button>
+    <p class="centro aviso"><button id="zerar" style="text-decoration:underline">Zerar os testes</button></p>
+  </div></section>
+</main>
 
-      <div class="wrap">
-        <!-- Carrossel Destaques -->
-        <section id="destaquesWrap">
-          <div class="sec-head" id="sec-destaques">
-            <h2 class="sec-title">Destaques da brasa</h2>
-            <span class="sec-wave" aria-hidden="true"></span>
-            <p class="sec-sub">Toque em um prato para escolher adicionais e quantidade.</p>
-          </div>
-          <div class="dest-row" id="destRow"></div>
-        </section>
+<footer>
+  Luau Vintage Espetaria · Orla do Janga, Paulista, PE<br>
+  <a href="https://www.instagram.com/luauvintageespetaria/" target="_blank" rel="noopener">@luauvintageespetaria</a> · <button id="areaDono">Área do dono</button><br>
+  Protótipo feito pela <a href="https://rendelab.com" target="_blank" rel="noopener">Rendelab</a>
+</footer>
 
-        <!-- Secoes por categoria -->
-        <div id="categoriesContainer"></div>
-      </div>
-    </div>
+<nav aria-label="Navegação"><div>
+  <button data-ir="cardapio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20 19 4"/><circle cx="9" cy="16" r="1.6"/><circle cx="12" cy="12.5" r="1.6"/><circle cx="15" cy="9" r="1.6"/></svg>Cardápio</button>
+  <button data-ir="sacola" id="nSac"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l-1 12H6L5 8z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg><span>Sacola</span><i class="badge" hidden></i></button>
+  <button data-ir="pedidos" id="nPed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3z"/><path d="M9 8h6M9 12h6"/></svg>Pedidos<i class="badge" hidden></i></button>
+  <button data-ir="painel" id="nPai" class="sodono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 14v2M12 10v6M16 8v8"/></svg>Painel<i class="badge" hidden></i></button>
+</div></nav>
 
-    <!-- Tela Meus Pedidos -->
-    <section id="ordersView" class="screen">
-      <div class="wrap">
-        <div style="margin-top:12px;">
-          <button type="button" class="btn btn-sec btn-sm" id="backToMenuBtn">← Voltar ao cardápio</button>
-        </div>
-        <div class="sec-head">
-          <h2 class="sec-title">Meus pedidos</h2>
-          <span class="sec-wave" aria-hidden="true"></span>
-          <p class="sec-sub">O andamento atualiza quando o Luau avança a etapa no painel.</p>
-        </div>
-        <div id="clientOrdersList"></div>
-      </div>
-    </section>
+<button class="sino" id="sino"></button>
+<div class="toast" id="toast" role="status"></div>
+<div class="modal" id="modal" role="dialog" aria-modal="true"><div class="folha" id="folha"></div></div>
 
-    <footer class="site-footer">
-      Luau Vintage Espetaria · Orla do Janga, Paulista, PE<br>
-      Preços ilustrativos [CONFIRMAR] · Protótipo local feito pela Rendelab<br>
-      <button type="button" id="footerAdminBtn">Abrir Painel do dono (PIN 1234)</button>
-    </footer>
-  </main>
-
-  <!-- VISAO DO PAINEL DO DONO -->
-  <section id="adminRoot" class="screen" aria-label="Painel do dono">
-    <div class="wrap-admin">
-      <div class="admin-head">
-        <div>
-          <h2>Painel do dono · Luau Vintage</h2>
-          <p class="sec-sub">Acompanhe pedidos por mesa, avance o status e esgote itens em um toque.</p>
-        </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button type="button" class="btn btn-sec btn-sm" id="resetDemoBtn">Zerar testes</button>
-          <button type="button" class="btn btn-gold btn-sm" id="exitAdminBtn">Voltar ao cardápio</button>
-        </div>
-      </div>
-
-      <div class="kpis">
-        <div class="kpi"><strong id="kpiOpen">0</strong><span>Em aberto</span></div>
-        <div class="kpi"><strong id="kpiDone">0</strong><span>Entregues</span></div>
-        <div class="kpi"><strong id="kpiTotal">R$ 0,00</strong><span>Total hoje</span></div>
-      </div>
-
-      <div class="admin-tabs" role="tablist">
-        <button type="button" class="admin-tab is-active" data-admin-tab="orders">Fila de pedidos</button>
-        <button type="button" class="admin-tab" data-admin-tab="menu">Esgotados e preços</button>
-        <button type="button" class="admin-tab" data-admin-tab="qr">QR das mesas</button>
-      </div>
-
-      <!-- Aba Fila -->
-      <div id="adminOrdersPane" class="screen is-active">
-        <div class="fila-tabs">
-          <button type="button" class="fila-tab is-active" data-qcol="0">Recebidos (0)</button>
-          <button type="button" class="fila-tab" data-qcol="1">Em produção (0)</button>
-          <button type="button" class="fila-tab" data-qcol="2">A caminho (0)</button>
-        </div>
-
-        <div class="fila-cols">
-          <div class="fila-col is-active" id="qCol0">
-            <div class="fila-col-head"><span>Recebidos</span><span id="qCount0">0</span></div>
-            <div id="qList0"></div>
-          </div>
-          <div class="fila-col" id="qCol1">
-            <div class="fila-col-head"><span>Em produção</span><span id="qCount1">0</span></div>
-            <div id="qList1"></div>
-          </div>
-          <div class="fila-col" id="qCol2">
-            <div class="fila-col-head"><span>A caminho</span><span id="qCount2">0</span></div>
-            <div id="qList2"></div>
-          </div>
-        </div>
-
-        <div id="adminHistoryWrap" style="margin-top:22px;display:none;">
-          <h3 class="sec-title">Finalizados / Cancelados</h3>
-          <div id="adminHistoryList"></div>
-        </div>
-      </div>
-
-      <!-- Aba Esgotados e Precos -->
-      <div id="adminMenuPane" class="screen">
-        <p class="sec-sub" style="margin-top:12px;">Toque na chave para marcar um item como esgotado na hora. Preços marcados como [CONFIRMAR] podem ser editados aqui.</p>
-        <div id="adminMenuList"></div>
-
-        <form id="adminAddForm" class="card" style="margin-top:18px;">
-          <strong style="font-size:16px;">Adicionar item ao cardápio</strong>
-          <div style="display:grid;grid-template-columns:1fr 120px;gap:10px;">
-            <div class="field">
-              <label for="newItemName">Nome</label>
-              <input id="newItemName" placeholder="Ex.: Espeto de maminha" maxlength="50">
-            </div>
-            <div class="field">
-              <label for="newItemPrice">Preço (R$)</label>
-              <input id="newItemPrice" inputmode="decimal" placeholder="14,00">
-            </div>
-          </div>
-          <div class="field">
-            <label for="newItemCat">Categoria</label>
-            <select id="newItemCat"></select>
-          </div>
-          <button type="submit" class="btn btn-cta" style="margin-top:14px;">Adicionar item</button>
-        </form>
-      </div>
-
-      <!-- Aba QR -->
-      <div id="adminQrPane" class="screen">
-        <p class="sec-sub" style="margin-top:12px;">Cada mesa abre o cardápio já identificado (?mesa=A3). Toque em testar para simular o cliente naquela mesa.</p>
-        <div class="qr-grid" id="adminQrGrid"></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- Barra fixa Ver sacola -->
-  <button type="button" class="bag-bar" id="bagBar" aria-label="Abrir sacola">
-    <span style="display:inline-flex;align-items:center;gap:10px;">
-      <span class="bag-bar-count" id="bagCount">0</span>
-      <span id="bagTotal">R$ 0,00</span>
-    </span>
-    <span>Ver sacola →</span>
-  </button>
-
-  <!-- Sheet modal -->
-  <div class="sheet-backdrop" id="sheetBackdrop" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
-    <div class="sheet">
-      <div class="sheet-header">
-        <h2 id="sheetTitle">Detalhes</h2>
-        <button type="button" class="sheet-close" id="sheetClose" aria-label="Fechar">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
-            <path d="M18 6 6 18M6 6l12 12"></path>
-          </svg>
-        </button>
-      </div>
-      <div class="sheet-body" id="sheetBody"></div>
-      <div class="sheet-foot" id="sheetFoot" style="display:none;"></div>
-    </div>
-  </div>
-
-  <!-- Toast -->
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
-
-  <script src="js/data.js" defer></script>
-  <script src="js/store.js" defer></script>
-  <script src="js/app.js" defer></script>
+<script src="../comum/qrcode.js"></script>
+<script src="../comum/dados.js?v=4"></script>
+<script src="../comum/app.js?v=4"></script>
 </body>
 </html>
