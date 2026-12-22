@@ -1,0 +1,49 @@
+/* ==========================================================================
+   LUAU VINTAGE · VERSAO B (ELABORADA / FOTOS + ADICIONAIS ESTILO DELIVERY)
+   Tokens de cor, tipografia, bordas e espacamento.
+   Pronto para troca futura de tema/design sem mexer na logica.
+   ========================================================================== */
+
+:root {
+  /* Superficies (clima noturno de luau na areia) */
+  --bg-page: #18100B;
+  --bg-deep: #100A06;
+  --bg-card: #261A12;
+  --bg-card-elevated: #312117;
+  --bg-demo-bar: #0B0705;
+
+  /* Textos */
+  --text-main: #FAF0DC;
+  --text-muted: #CBB79C;
+  --text-on-accent: #1E1107;
+
+  /* Marca Luau Vintage */
+  --brand-gold: #F2B04A;        /* Precos, destaque e abas ativas */
+  --brand-ember: #E2662B;       /* Botao principal (CTA) */
+  --brand-ember-hover: #F0773D;
+  --brand-sea: #2EA39B;         /* Mar / Mesa / Pix */
+  --brand-ok: #36C273;
+  --brand-danger: #DF4B41;
+
+  /* Bordas e sombras */
+  --border-subtle: rgba(250, 240, 220, 0.12);
+  --border-strong: rgba(250, 240, 220, 0.24);
+  --shadow-card: 0 6px 18px rgba(0, 0, 0, 0.34);
+  --shadow-float: 0 14px 36px rgba(0, 0, 0, 0.56);
+
+  /* Tipografia */
+  --font-display: "Pirata One", Georgia, serif;
+  --font-accent: "Cinzel", Georgia, serif;
+  --font-body: "DM Sans", system-ui, -apple-system, sans-serif;
+
+  /* Raios e medidas */
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-pill: 999px;
+  --max-width: 600px;
+  --admin-width: 1060px;
+
+  /* Espacamento reservado para futura barra inferior de botoes */
+  --bottom-nav-space: 0px;
+}
