@@ -11,7 +11,7 @@
   const btnInsta = '<a class="btn insta" href="' + INSTA + '" target="_blank" rel="noopener">' + ICO_INSTA + "Seguir o Luau no Instagram</a>";
 
   /* ---------- guarda ---------- */
-  const KEY = "luau3:" + V;
+  const KEY = "luau4:" + V;
   const ler = (k, d) => { try { const v = localStorage.getItem(KEY + k); return v ? JSON.parse(v) : d } catch (e) { return d } };
   const gravar = (k, v) => { try { localStorage.setItem(KEY + k, JSON.stringify(v)) } catch (e) {} };
   const novoEstado = () => ({ menu: JSON.parse(JSON.stringify(D.menu)), pedidos: [], prox: 101 });
@@ -148,7 +148,7 @@
     $("#folha [data-pix]").onclick = () => pix(p.id); $("#folha [data-final]").onclick = () => obrigado("Tudo certo!", "Você paga no final, direto com o Luau. Acompanhe o andamento aqui no app.");
   }
   function obrigado(t, txt) {
-    abrir('<div class="centro"><div class="logo"><img src="../comum/agua-viva.svg" alt=""></div><h2>' + t + '</h2><p class="sub">' + txt + "</p></div>" + btnInsta + '<button class="btn sec" data-fecha>Acompanhar meu pedido</button>');
+    abrir('<div class="centro"><div class="logo"><img src="../comum/agua-viva.png" alt=""></div><h2>' + t + '</h2><p class="sub">' + txt + "</p></div>" + btnInsta + '<button class="btn sec" data-fecha>Acompanhar meu pedido</button>');
   }
 
   /* ---------- Pix (chave falsa de teste) ---------- */
@@ -242,8 +242,8 @@
     pinta(); if (dono && novo) sino(novo);
   });
 
-  const abre = [0, 3, 4, 5, 6].includes(new Date().getDay());
-  $("#dot").classList.toggle("off", !abre); $("#aberto").textContent = abre ? "Aberto hoje · 18h às 23h" : "Hoje fechado · abre qua a dom, 18h";
+  const abre = [0, 5, 6].includes(new Date().getDay());
+  $("#dot").classList.toggle("off", !abre); $("#aberto").textContent = abre ? "Aberto hoje · 18h às 23h" : "Hoje fechado · abre sex a dom, 18h";
   if (mesaQR) { $("#mesa").textContent = nomeMesa(mesaQR); $("#mesa").hidden = false }
   ligaIr(document.querySelector("nav")); pinta(); ir("cardapio");
   if (location.hash === "#dono") ir("painel");

@@ -1,5 +1,5 @@
 /* Luau Vintage · dados usados pelas duas versoes.
-   Cardapio: o mesmo que ja estava no app antigo (13/12/2026). Mudou preco ou item? E so mexer aqui.
+   Cardapio: cardapio do Instagram dele (print de 22/12/2026). Mudou preco ou item? E so mexer aqui.
    Para trocar a foto de um item: coloque a imagem em comum/img e aponte no campo "foto". */
 window.LUAU = {
   pin: "1234",
@@ -14,19 +14,19 @@ window.LUAU = {
     Bebidas: ["Copo com gelo", "Sem copo"]
   },
   menu: [
-    { id: 1, cat: "Espetinhos", nome: "Espetinho de coração", preco: 8 },
-    { id: 2, cat: "Espetinhos", nome: "Espetinho de frango", preco: 9 },
+    { id: 1, cat: "Espetinhos", nome: "Espetinho de coração", preco: 10 },
+    { id: 2, cat: "Espetinhos", nome: "Espetinho de frango", preco: 10 },
     { id: 3, cat: "Espetinhos", nome: "Espetinho de queijo", preco: 10, foto: "espeto-queijo.jpg", destaque: true },
     { id: 4, cat: "Espetinhos", nome: "Espetinho misto", preco: 12 },
     { id: 5, cat: "Espetinhos", nome: "Espetinho de carne", preco: 13, foto: "espeto-carne.jpg", destaque: true, opcoes: ["Ao ponto", "Bem passado"] },
-    { id: 6, cat: "Espetinhos", nome: "Carne de sol com queijo", preco: 15 },
-    { id: 7, cat: "Espetinhos", nome: "Carne com bacon", preco: 15, opcoes: ["Ao ponto", "Bem passado"] },
-    { id: 8, cat: "Espetinhos", nome: "Frango com bacon", preco: 15, foto: "espeto-frango-bacon.jpg", destaque: true },
+    { id: 6, cat: "Espetinhos", nome: "Espetinho de carne de sol com queijo", preco: 15 },
+    { id: 7, cat: "Espetinhos", nome: "Espetinho de carne com bacon", preco: 15, opcoes: ["Ao ponto", "Bem passado"] },
+    { id: 8, cat: "Espetinhos", nome: "Espetinho de frango com bacon", preco: 15, foto: "espeto-frango-bacon.jpg", destaque: true },
     { id: 9, cat: "Espetinhos", nome: "Pão de alho", preco: 6 },
     { id: 10, cat: "Caldinhos", nome: "Caldinho de camarão", preco: 13, obs: "Acompanha camarão, ovo de codorna e azeitona" },
     { id: 11, cat: "Caldinhos", nome: "Caldinho de feijão", preco: 13, obs: "Acompanha torresmo de charque suína, ovo de codorna e azeitona" },
     { id: 12, cat: "Bebidas", nome: "Guaraná Antarctica (lata)", preco: 7 },
-    { id: 13, cat: "Bebidas", nome: "Coca-Cola Zero (lata)", preco: 7 },
+    { id: 13, cat: "Bebidas", nome: "Coca-Cola Zero (lata)", preco: 8 },
     { id: 14, cat: "Bebidas", nome: "Fanta (lata)", preco: 7 },
     { id: 15, cat: "Bebidas", nome: "Água sem gás", preco: 3 },
     { id: 16, cat: "Bebidas", nome: "Água com gás", preco: 4 },

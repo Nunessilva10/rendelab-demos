@@ -42,7 +42,7 @@ h1 small{display:block;font-size:27px;color:var(--ambar)}
 
 /* capa (versao B) */
 .capa{position:relative;height:clamp(230px,40vw,400px);max-width:920px;margin:0 auto -58px;overflow:hidden}
-.capa>img{width:100%;height:100%;object-fit:cover;object-position:60% 70%;display:block}
+.capa>img{width:100%;height:100%;object-fit:cover;object-position:50% 45%;display:block}
 .capa::after{content:"";position:absolute;inset:0;background:linear-gradient(#120d0a66 0%,transparent 30%,transparent 62%,var(--noite) 100%)}
 [data-v="B"] header{position:relative;z-index:2}
 [data-v="B"] #t-cardapio .wrap{max-width:920px}
@@ -97,8 +97,8 @@ textarea{resize:none}
 [data-v="B"] .cat.on{background:var(--ambar);color:#2b1a05}
 [data-v="B"] h3{font-family:"Cinzel",serif;font-size:20px;letter-spacing:.8px;color:var(--papel);margin:22px 0 12px;scroll-margin-top:66px}
 .dest{display:flex;gap:12px;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x mandatory;margin:0 -18px;padding:0 18px 6px;scroll-padding:18px}
-.dcard{flex:0 0 72%;max-width:285px;scroll-snap-align:start;background:#2a1c13;border-radius:var(--r);overflow:hidden;text-align:left}
-.dcard img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
+.dcard{display:flex;flex-direction:column;justify-content:flex-start;flex:0 0 72%;max-width:285px;scroll-snap-align:start;background:#2a1c13;border-radius:var(--r);overflow:hidden;text-align:left}
+.dcard img{flex:none;width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
 .dcard div{padding:12px 14px 14px;font-weight:700;font-size:16px}
 .dcard span,.fitem .p{display:block;color:var(--ambar);font-weight:700;font-size:16.5px;margin-top:4px}
 .grade{display:grid;gap:10px}
