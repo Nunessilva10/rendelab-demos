@@ -4,15 +4,30 @@
 window.LUAU = {
   pin: "1234",
   instagram: "luauvintageespetaria",
+  whats: "5581998255906",
+  horario: { dias: [5, 6, 0], abre: 18, fecha: 23, curto: "sex a dom", texto: "Sexta a domingo, das 18h às 23h" },
+  endereco: "Faixa de areia da Orla do Janga, Paulista, PE",
+  recado: "Pode trazer seu vinho",
+  mapa: "https://www.google.com/maps/dir/?api=1&destination=Orla+do+Janga,+Paulista+-+PE",
   pix: { chave: "demo@rendelab.com", nome: "LUAU VINTAGE DEMO", cidade: "PAULISTA" }, // chave FALSA de teste
   categorias: ["Espetinhos", "Caldinhos", "Bebidas"],
   icones: { Espetinhos: "cat-espeto.svg", Caldinhos: "cat-caldinho.svg", Bebidas: "cat-bebida.svg" },
-  /* escolhas sem custo na ficha do item (versao B). Adicional pago so entra quando o Leandro passar os precos */
+  /* escolhas sem custo na ficha do item (versao B) */
   opcoes: {
     Espetinhos: [],
     Caldinhos: ["Sem ovo de codorna", "Sem azeitona"],
     Bebidas: ["Copo com gelo", "Sem copo"]
   },
+  /* complementos da ficha do item. Nomes e PRECOS DE EXEMPLO: confirmar com o Leandro. O dono liga e desliga no painel */
+  complementos: [
+    { id: "farofa", nome: "Farofa extra", preco: 3, cats: ["Espetinhos"], on: true },
+    { id: "vinagrete", nome: "Vinagrete", preco: 3, cats: ["Espetinhos"], on: true },
+    { id: "alho", nome: "Molho de alho", preco: 3, cats: ["Espetinhos"], on: true },
+    { id: "coalho", nome: "Queijo coalho", preco: 5, cats: ["Espetinhos"], on: true },
+    { id: "torrada", nome: "Torradinha extra", preco: 2, cats: ["Caldinhos"], on: true },
+    { id: "ovo", nome: "Ovo de codorna extra", preco: 3, cats: ["Caldinhos"], on: true },
+    { id: "pimenta", nome: "Pimenta da casa", preco: 0, cats: ["Espetinhos", "Caldinhos"], on: true }
+  ],
   menu: [
     { id: 1, cat: "Espetinhos", nome: "Espetinho de coração", preco: 10, foto: "espeto-coracao.jpg" },
     { id: 2, cat: "Espetinhos", nome: "Espetinho de frango", preco: 10, foto: "espeto-frango.jpg" },
