@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="Luau Vintage">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Pirata+One&family=Cinzel:wght@600;700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../comum/estilo.css?v=11">
+<link rel="stylesheet" href="../comum/estilo.css?v=12">
 </head>
 <body data-v="A"><!-- versao rapida -->
 <div class="modo-dono">Você está no modo dono<button id="irPainel">Abrir painel</button><button id="sairDono">Sair</button></div>
@@ -28,6 +28,7 @@
     </div>
     <div class="chipmesa" id="mesa" hidden></div>
   </header>
+  <p class="sodeolhar">Está no Luau? Escaneie o QR da sua mesa para pedir.</p>
 </div>
 
 <main>
@@ -74,12 +75,16 @@
   <button data-ir="painel" id="nPai" class="sodono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 14v2M12 10v6M16 8v8"/></svg><span>Painel</span><i class="badge" hidden></i></button>
 </div></nav>
 
+<div class="busca" id="busca" role="dialog" aria-label="Buscar no cardápio">
+  <div class="campo"><div class="caixa"><span id="resto" aria-hidden="true"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input id="q" type="search" placeholder="O que você quer?" aria-label="O que você procura?" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" maxlength="40"><button id="limpaq" aria-label="Limpar" hidden>×</button></div><button id="fechaq">Fechar</button></div>
+  <div id="achados" aria-live="polite"></div>
+</div>
 <button class="sino" id="sino"></button>
 <div class="toast" id="toast" role="status"></div>
 <div class="modal" id="modal" role="dialog" aria-modal="true"><div class="folha" id="folha"></div></div>
 
 <script src="../comum/qrcode.js"></script>
-<script src="../comum/dados.js?v=11"></script>
-<script src="../comum/app.js?v=11"></script>
+<script src="../comum/dados.js?v=12"></script>
+<script src="../comum/app.js?v=12"></script>
 </body>
 </html>

@@ -21,6 +21,7 @@
   let S = ler("", null) || novoEstado();
   let meus = ler(":meus", []);
   let sacola = [];                       // [{id, qtd, ops:[], obs}]
+  if (/[?&]vista=olhar/.test(location.search)) document.body.classList.add("olhar");   // link da bio: ve o cardapio, mas so pede quem esta na mesa
   let form = { nome: ler(":nome", ""), obs: "", mesa: "" };
   let tela = "cardapio", dono = false, vistos = new Set(S.pedidos.map(p => p.id));
   try { dono = sessionStorage.getItem(KEY + ":dono") === "1" } catch (e) {}
@@ -67,7 +68,7 @@
 
   /* Botao/gesto de voltar do celular: fecha a folha ou volta ao cardapio, em vez de sair do app */
   const aberta = () => $("#modal").classList.contains("on");
-  const nivel = () => (tela !== "cardapio" ? 1 : 0) + (aberta() ? 1 : 0);
+  const nivel = () => (tela !== "cardapio" ? 1 : 0) + (buscando ? 1 : 0) + (aberta() ? 1 : 0);
   const passo = () => (history.state && history.state.luau) || 0;
   let esperando = false, th;
   function historico() { clearTimeout(th); th = setTimeout(acerta, 0) }
@@ -79,11 +80,11 @@
   }
   addEventListener("popstate", () => {
     if (esperando) { esperando = false; return acerta() }
-    while (nivel() > passo()) { if (aberta()) $("#modal").classList.remove("on"); else mostra("cardapio") }
+    while (nivel() > passo()) { if (aberta()) $("#modal").classList.remove("on"); else if (buscando) { buscando = false; $("#busca").classList.remove("on") } else mostra("cardapio") }
     if (nivel() < passo()) historico();
   });
   $("#modal").onclick = e => { if (e.target.id === "modal") fechar() };
-  addEventListener("keydown", e => { if (e.key === "Escape") fechar() });
+  addEventListener("keydown", e => { if (e.key === "Escape") aberta() ? fechar() : fechaBusca() });
   let tt;
   function toast(txt, desfazer) {
     const t = $("#toast"); t.innerHTML = "<span>" + esc(txt) + "</span>" + (desfazer ? "<button>Desfazer</button>" : "");
@@ -108,7 +109,7 @@
   function poe(id, q) { const l = sacola.find(x => simples(x, id)); l ? l.qtd += q : sacola.push({ id, qtd: q, ops: [], ex: [], obs: "" }) }
   function pintaCardapio() {
     const cats = D.categorias.filter(c => S.menu.some(i => i.cat === c));
-    const barra = '<div class="cats">' + cats.map((c, n) => '<button class="cat' + (n ? "" : " on") + '" data-cat="' + n + '">' + c + "</button>").join("") + "</div>";
+    const barra = '<div class="barcat"><div class="cats">' + cats.map((c, n) => '<button class="cat' + (n ? "" : " on") + '" data-cat="' + n + '">' + c + "</button>").join("") + '</div><button class="lupa" id="lupa" aria-label="Buscar no cardápio">' + LUPA + "</button></div>";
     if (V === "A") {
       $("#menu").innerHTML = '<div class="papel"><div class="cab">Cardápio</div>' + barra + cats.map((c, n) => '<h3 id="c' + n + '">' + c + "</h3>" +
         S.menu.filter(i => i.cat === c).map(i => {
@@ -124,6 +125,7 @@
           '<div class="fitem' + (i.esgotado ? " esgot" : "") + '"><button class="ver" data-ver="' + i.id + '"><span class="n">' + esc(i.nome) + (i.obs ? "<small>" + esc(i.obs) + "</small>" : "") + '<span class="p">' + (i.esgotado ? '<span class="selo" style="display:inline-block;color:#fff">Esgotado</span>' : fmt(i.preco)) + '</span></span><span class="f"><img src="' + foto(i) + '" alt="" loading="lazy"></span></button>' + mais(i) + "</div>").join("") + "</div>").join("") +
         '<p class="ilus">Fotos ilustrativas.</p>';
     }
+    $("#lupa").onclick = abreBusca;
     $$("[data-cat]").forEach(b => b.onclick = () => {
       $$("[data-cat]").forEach(x => x.classList.toggle("on", x === b));
       document.getElementById("c" + b.dataset.cat).scrollIntoView({ behavior: "smooth", block: "start" });
@@ -133,6 +135,47 @@
     $$("[data-um]").forEach(b => b.onclick = () => { const id = +b.dataset.um; poe(id, 1); mudouSacola(); toast("1x " + item(id).nome + " na sacola", () => { const l = sacola.find(x => simples(x, id)); if (l) l.qtd--; mudouSacola() }) });
     $$("[data-ver]").forEach(b => b.onclick = () => { const i = item(b.dataset.ver); i.esgotado ? toast(i.nome + " esgotou por hoje.") : ficha(i) });
   }
+
+  /* ---------- busca com sugestoes (mesma ideia da tapiocaria) ---------- */
+  const LUPA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>';
+  const norm = t => String(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/-/g, " ").replace(/\bh20\b/g, "h2o");
+  let buscando = false;
+  const SOLTAS = /\b(com|de|da|do|e)\b/g, semSoltas = t => t.replace(SOLTAS, m => "#".repeat(m.length)), solta = p => /^(com|de|da|do|e)$/.test(p);   // "co" nao pode achar "com"
+  const tem = (t, p) => (solta(p) ? t : semSoltas(t)).includes(" " + p);
+  const texto = i => " " + norm(i.nome + " " + i.cat + " " + (i.obs || "") + " " + (D.apelidos[i.id] || ""));
+  function acha(q) {
+    const ps = norm(q).split(/\s+/).filter(Boolean); if (!ps.length) return [];
+    const nota = i => { const n = norm(i.nome); return n.startsWith(ps.join(" ")) ? 0 : (" " + n).includes(" " + ps.join(" ")) ? 1 : ps.every(p => (" " + n).includes(" " + p)) ? 2 : 3 };
+    return S.menu.filter(i => { const t = texto(i); return ps.every(p => tem(t, p)) }).sort((a, b) => nota(a) - nota(b) || !!a.esgotado - !!b.esgotado);
+  }
+  function completa(q) {   // o resto da palavra que aparece apagado no campo
+    const n = norm(q); if (!n.trim()) return "";
+    const t = D.termos.concat(S.menu.map(i => i.nome)).find(x => norm(x).startsWith(n) && x.length > q.length && acha(x).length);
+    return t ? t.slice(q.length) : "";
+  }
+  const marca = (nome, q) => { const ps = norm(q).split(/\s+/).filter(Boolean), n = " " + semSoltas(norm(nome)); let m = null; ps.forEach(p => { const k = n.indexOf(" " + p); if (k >= 0 && !m) m = [k, k + p.length] }); return m ? esc(nome.slice(0, m[0])) + "<mark>" + esc(nome.slice(m[0], m[1])) + "</mark>" + esc(nome.slice(m[1])) : esc(nome) };
+  function abreBusca() { buscando = true; $("#busca").classList.add("on"); $("#q").value = ""; pintaBusca(); $("#q").focus(); historico() }
+  function fechaBusca() { if (!buscando) return; buscando = false; $("#busca").classList.remove("on"); $("#q").blur(); historico() }
+  function pintaBusca() {
+    const q = $("#q").value, l = q.trim() ? acha(q) : S.menu.filter(i => i.destaque), n = norm(q).trim();
+    $("#resto").innerHTML = "<i>" + esc(q) + "</i>" + esc(completa(q)); $("#limpaq").hidden = !q;
+    const ts = D.termos.filter(t => (!n || (" " + norm(t)).includes(" " + n)) && norm(t) !== n && acha(t).length).slice(0, n ? 4 : 8);
+    $("#achados").innerHTML = (ts.length ? '<div class="termos">' + ts.map(t => "<button data-termo='" + esc(t) + "'>" + esc(t) + "</button>").join("") + "</div>" : "") +
+      (l.length ? '<p class="qtos">' + (q.trim() ? l.length + (l.length === 1 ? " opção" : " opções") : "Destaques da casa") + "</p>" + l.map(i => '<div class="ach' + (i.esgotado ? " esgot" : "") + '"><button class="ver" data-ach="' + i.id + '"><img src="' + foto(i) + '" alt=""><span><b>' + marca(i.nome, q) + "</b><small>" + (i.esgotado ? "Esgotado por hoje" : fmt(i.preco)) + "</small></span></button>" + (i.esgotado ? "" : (qtdItem(i.id) ? '<em>' + qtdItem(i.id) + "</em>" : "") + '<button class="mm" data-achmais="' + i.id + '" aria-label="Adicionar ' + esc(i.nome) + '">+</button>') + "</div>").join("")
+        : '<div class="vazio"><b>Não achamos "' + esc(q.trim()) + '"</b>Tente carne, camarão ou Coca-Cola.</div>');
+    $$("[data-termo]").forEach(b => b.onclick = () => { $("#q").value = b.dataset.termo; pintaBusca(); $("#achados").scrollTop = 0 });
+    $$("[data-achmais]").forEach(b => b.onclick = () => { const id = +b.dataset.achmais; poe(id, 1); mudouSacola(); pintaBusca(); toast("1x " + item(id).nome + " na sacola") });
+    $$("[data-ach]").forEach(b => b.onclick = () => { const i = item(b.dataset.ach); if (i.esgotado) return toast(i.nome + " esgotou por hoje."); $("#q").blur();
+      if (V === "B") return ficha(i);
+      fechaBusca(); const el = $('[data-soma="' + i.id + '"]').closest(".item"); setTimeout(() => el.scrollIntoView({ block: "center" }), 60); el.classList.add("pisca"); setTimeout(() => el.classList.remove("pisca"), 1800) });
+  }
+  $("#q").oninput = pintaBusca;
+  $("#q").onkeydown = e => {
+    const c = completa($("#q").value);
+    if (c && (e.key === "Enter" || (e.key === "ArrowRight" && $("#q").selectionStart === $("#q").value.length))) { e.preventDefault(); $("#q").value += c; pintaBusca() } else if (e.key === "Enter") $("#q").blur();
+  };
+  $("#limpaq").onclick = () => { $("#q").value = ""; pintaBusca(); $("#q").focus() };
+  $("#fechaq").onclick = fechaBusca;
   function mudouSacola() {
     limpaSacola();
     const dx = $("#menu .dest") ? $("#menu .dest").scrollLeft : 0, x = $("#menu .cats") ? $("#menu .cats").scrollLeft : 0, on = $("#menu .cat.on") ? $("#menu .cat.on").dataset.cat : "0";
@@ -463,6 +506,7 @@
     mostra(t); historico();
   }
   function mostra(t) {
+    if (buscando) { buscando = false; $("#busca").classList.remove("on") }
     tela = t; $$(".tela").forEach(x => x.classList.toggle("on", x.id === "t-" + t)); $("#topo").hidden = t !== "cardapio"; pintaNav(); scrollTo(0, 0);
   }
   function pintaNav() {
@@ -515,7 +559,7 @@
   }
   status(); setInterval(status, 60000);
   $("#info").onclick = $("#nomeInfo").onclick = () => abrir("<h2>Luau Vintage Espetaria</h2><dl class='info'><dt>Funcionamento</dt><dd>" + D.horario.texto + "</dd><dt>Onde fica</dt><dd>" + D.endereco + "</dd><dt>Bom saber</dt><dd>" + D.recado + "</dd></dl>" +
-    '<div class="dois"><a class="btn sec" target="_blank" rel="noopener" href="' + D.mapa + '">Como chegar</a><a class="btn sec" target="_blank" rel="noopener" href="https://wa.me/' + D.whats + '">WhatsApp</a></div><button class="btn" data-fecha>Fechar</button>');
+    '<div class="dois"><a class="btn sec" target="_blank" rel="noopener" href="' + D.rota.waze + '">Ir pelo Waze</a><a class="btn sec" target="_blank" rel="noopener" href="' + D.rota.maps + '">Google Maps</a></div><a class="btn sec" target="_blank" rel="noopener" href="https://wa.me/' + D.whats + '">Falar no WhatsApp</a><button class="btn" data-fecha>Fechar</button>');
   function pintaChip() { const m = mesaQR || form.mesa; $("#mesa").hidden = !m; $("#mesa").textContent = m ? textoMesa(m).split(" · ")[0] : "" }
   pintaChip();
   document.addEventListener("visibilitychange", () => { if (!document.hidden && confereMesa()) { pintaChip(); pintaSacola(); pintaGarcom() } });
