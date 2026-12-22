@@ -8,8 +8,8 @@ window.LUAU = {
   horario: { dias: [5, 6, 0], abre: 18, fecha: 23, curto: "sex a dom", texto: "Sexta a domingo, das 18h às 23h" },
   endereco: "Faixa de areia da Orla do Janga, Paulista, PE",
   recado: "Pode trazer seu vinho",
-  /* ponto exato no mapa: quando o Leandro mandar, troque null por [latitude, longitude]. Sem ele a rota vai pelo nome da orla */
-  ponto: null,
+  /* ponto exato no mapa (link do Google Maps enviado em 22/12/2026) */
+  ponto: [-7.944234, -34.824468],
   lugar: "Orla do Janga, Paulista, PE",
   pix: { chave: "demo@rendelab.com", nome: "LUAU VINTAGE DEMO", cidade: "PAULISTA" }, // chave FALSA de teste
   categorias: ["Espetinhos", "Caldinhos", "Bebidas"],
