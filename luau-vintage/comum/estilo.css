@@ -265,6 +265,9 @@ label small{font-size:12px}
 .dias .cv{color:var(--txt)}.dias .cv b{font-weight:700}.dias .cv::before{content:"";position:absolute;inset:0;background:var(--ambar);opacity:calc(var(--f)*.85);z-index:-1}
 .dias .forte{color:#2b1405}.dias .hj{box-shadow:inset 0 0 0 1.5px #ffffff40}.dias .sel{box-shadow:inset 0 0 0 3px var(--papel)}
 
+.desistir{display:flex;align-items:center;gap:12px;margin-top:10px;font-size:13px;color:var(--muted)}.desistir button{min-height:44px;font-weight:700;font-size:14.5px;color:#ffb4ae;text-decoration:underline;text-underline-offset:3px}
+.lnk{color:var(--ambar);font-weight:700;text-decoration:underline;padding:6px 0}
+
 /* busca */
 .busca{position:fixed;inset:0;z-index:40;background:var(--noite);display:none;flex-direction:column}
 .busca.on{display:flex;animation:entra .2s ease}

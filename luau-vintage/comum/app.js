@@ -301,14 +301,23 @@
     return '<div class="avalia"><b>Como foi?</b><div class="stars" role="group" aria-label="Nota de 1 a 5">' + [1, 2, 3, 4, 5].map(n => '<button data-est="' + p.id + "|" + n + '" aria-label="' + n + (n > 1 ? " estrelas" : " estrela") + '" class="' + (n <= x.n ? "on" : "") + '">★</button>').join("") + "</div>" +
       (x.n ? '<textarea rows="2" maxlength="200" data-com="' + p.id + '" aria-label="Comentário" placeholder="Quer contar mais? (opcional)">' + esc(x.c) + '</textarea><button class="mini" data-avaliar="' + p.id + '">Enviar avaliação</button>' : "") + "</div>";
   }
+  /* o cliente cancela sozinho so enquanto o pedido esta em Recebido */
+  function cancelaCliente(id) {
+    const acha = () => S.pedidos.find(x => x.id === id), p = acha(); if (!p) return;
+    const tarde = () => { fechar(); pintaPedidos(); toast("O pedido já entrou em produção.") };
+    if (p.st !== 0) return tarde();
+    abrir("<h2>Cancelar o pedido?</h2><p class='sub'>Pedido #" + p.cod + " · " + fmt(p.total) + "." + (p.pago !== "nao" ? " Como você já avisou o Pix, o Luau combina a devolução com você." : "") + '</p><button class="btn" data-fecha>Não, quero manter</button><button class="btn sec" style="color:#ffb4ae" data-sim>Sim, cancelar</button>');
+    $("#folha [data-sim]").onclick = () => { S = ler("", null) || S; const q = acha(); if (!q || q.st !== 0) return tarde(); q.st = 4; q.quemCancelou = "cliente"; salvar(); fechar(); toast("Pedido cancelado") };
+  }
   function pintaPedidos() {
     const c = $("#pedidos"), l = S.pedidos.filter(p => meus.includes(p.id));
     c.innerHTML = (l.length ? l.map(p => '<div class="ped"><div class="top"><b>Pedido #' + p.cod + '</b><span class="st s' + p.st + '">' + ST[p.st] + '</span></div><p class="meta">' + nomeMesa(p.mesa) + " · " + hora(p.em) + " · " + fmt(p.total) + "</p>" +
       (p.st < 4 ? '<div class="passos">' + ETAPAS.map(n => '<span class="' + (n <= p.st ? "on" : "") + (n === p.st && n < 3 ? " agora" : "") + '"><i></i>' + ST[n] + "</span>").join("") + "</div>" + lugarFila(p) : "") + lista(p) +
-      (p.st === 4 ? '<span class="pg">Fale com a equipe do Luau</span>' : p.pago === "confirmado" ? '<span class="pg c">Pago ✓</span>' : p.pago === "informado" ? '<span class="pg i">Pix enviado, aguardando o Luau</span>' : '<button class="mini" data-pagar="' + p.id + '">Pagar com Pix · ' + fmt(p.total) + "</button>") + (p.st === 3 ? avalia(p) : "") + "</div>").join("")
+      (p.st === 4 ? '<span class="pg">' + (p.quemCancelou === "cliente" ? "Você cancelou este pedido" + (p.pago !== "nao" ? ". O Luau devolve o Pix" : "") : "Cancelado pelo Luau. Fale com a equipe") + "</span>" : p.pago === "confirmado" ? '<span class="pg c">Pago ✓</span>' : p.pago === "informado" ? '<span class="pg i">Pix enviado, aguardando o Luau</span>' : '<button class="mini" data-pagar="' + p.id + '">Pagar com Pix · ' + fmt(p.total) + "</button>") + (p.st === 3 ? avalia(p) : "") + (p.st === 0 ? '<div class="desistir"><button data-cancela="' + p.id + '">Cancelar pedido</button><span>Só até entrar em produção</span></div>' : p.st === 1 ? '<p class="aviso">Já está sendo preparado, não dá mais para cancelar. Precisa de algo? <button class="lnk" data-ir="garcom">Chame o garçom</button></p>' : "") + "</div>").join("")
       : '<div class="card vazio"><b>Nenhum pedido ainda</b>Quando você pedir, o andamento aparece aqui.</div>') +
       (l.some(p => p.st < 3) ? cartaoAviso() : "") + (l.length && !cad ? '<button class="btn sec" id="fazcad">Deixar meu nome e WhatsApp</button>' : "") + '<button class="btn sec" data-ir="cardapio">Voltar ao cardápio</button>' + (l.length ? btnInsta : "");
     c.querySelectorAll("[data-pagar]").forEach(b => b.onclick = () => pix(b.dataset.pagar)); ligaIr(c);
+    c.querySelectorAll("[data-cancela]").forEach(b => b.onclick = () => cancelaCliente(b.dataset.cancela));
     c.querySelectorAll("[data-est]").forEach(b => b.onclick = () => { const [id, n] = b.dataset.est.split("|"); rasc[id] = { n: +n, c: (rasc[id] || {}).c || "" }; pintaPedidos() });
     c.querySelectorAll("[data-com]").forEach(t => t.oninput = () => rasc[t.dataset.com].c = t.value);
     c.querySelectorAll("[data-avaliar]").forEach(b => b.onclick = () => { const p = S.pedidos.find(x => x.id === b.dataset.avaliar), x = rasc[p.id]; p.nota = x.n; p.coment = x.c.trim(); p.avEm = Date.now(); delete rasc[p.id]; salvar(); toast("Obrigado pela avaliação!") });
@@ -402,7 +411,7 @@
     const hoje = S.pedidos.filter(p => new Date(p.em).toDateString() === new Date().toDateString());
     $("#kAb").textContent = ab.length; $("#kEn").textContent = hoje.filter(p => p.st === 3).length; $("#kTo").textContent = fmt(hoje.filter(p => p.st < 4).reduce((a, p) => a + p.total, 0));
     const fim = S.pedidos.filter(p => p.st >= 3);
-    $("#fim").innerHTML = fim.length ? fim.map(p => '<div class="toggle"><span>#' + p.cod + " · " + nomeMesa(p.mesa) + " · " + fmt(p.total) + "</span>" + (p.st === 3 && p.pago !== "confirmado" ? '<button class="mini pix" data-conf="' + p.id + '">' + (p.pago === "informado" ? "Confirmar Pix" : "Recebi") + "</button>" : '<span class="st s' + p.st + '">' + ST[p.st] + "</span>") + "</div>").join("") : '<p class="aviso">Nada finalizado ainda.</p>';
+    $("#fim").innerHTML = fim.length ? fim.map(p => '<div class="toggle"><span>#' + p.cod + " · " + nomeMesa(p.mesa) + " · " + fmt(p.total) + "</span>" + (p.st === 3 && p.pago !== "confirmado" ? '<button class="mini pix" data-conf="' + p.id + '">' + (p.pago === "informado" ? "Confirmar Pix" : "Recebi") + "</button>" : '<span class="st s' + p.st + '">' + (p.st === 4 && p.pago !== "nao" ? "Devolver Pix" : p.quemCancelou === "cliente" ? "Cliente cancelou" : ST[p.st]) + "</span>") + "</div>").join("") : '<p class="aviso">Nada finalizado ainda.</p>';
     $$("[data-conf]").forEach(b => b.onclick = () => muda(b.dataset.conf, "pago", "confirmado", "Pagamento confirmado"));
     if (!novos && !ch.length) $("#sino").classList.remove("on");
   }
@@ -565,7 +574,8 @@
     const antes = S.pedidos.map(p => ({ id: p.id, st: p.st, foi: p.itens.map(i => !!i.foi) })); antes.chamados = copia(S.chamados || []);
     S = ler("", null) || novoEstado();
     const tudo = S.pedidos.concat(S.chamados || []), novo = tudo.find(p => !p.st && !p.ok && !vistos.has(p.id)); tudo.forEach(p => vistos.add(p.id));
-    pinta(); if (dono && novo) sino(novo); avisaCliente(antes);
+    pinta(); if (dono && novo) sino(novo);
+    if (dono) S.pedidos.filter(p => p.st === 4 && p.quemCancelou === "cliente").forEach(p => { const a = antes.find(x => x.id === p.id); if (a && a.st !== 4) { $("#sino").classList.remove("on"); toast("#" + p.cod + " cancelado pelo cliente · " + nomeMesa(p.mesa).split(" · ")[0]) } }); avisaCliente(antes);
   });
 
   /* aberto/fechado de verdade, pelo dia e pela hora */
