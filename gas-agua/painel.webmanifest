@@ -1,0 +1,29 @@
+{
+ "id": "./painel.html",
+ "name": "Painel da distribuidora",
+ "short_name": "Painel Gás",
+ "lang": "pt-BR",
+ "start_url": "./painel.html",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#EAF2F1",
+ "theme_color": "#0C3A40",
+ "icons": [
+  {
+   "src": "icones/painel-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icones/painel-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "icones/painel-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}

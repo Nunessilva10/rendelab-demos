@@ -1,0 +1,29 @@
+{
+ "id": "./cliente.html",
+ "name": "Pedir gás e água",
+ "short_name": "Gás & Água",
+ "lang": "pt-BR",
+ "start_url": "./cliente.html",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#EAF2F1",
+ "theme_color": "#0C3A40",
+ "icons": [
+  {
+   "src": "icones/cliente-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icones/cliente-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "icones/cliente-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}

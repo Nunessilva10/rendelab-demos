@@ -1,0 +1,131 @@
+/* App do cliente */
+(function () {
+  let eu = Object.assign({ id: api.uuid(), nome: "", zap: "", ends: [], end: 0, sacola: [] }, guarda.ler("cliente", {}));
+  const salva = () => guarda.gravar("cliente", eu); salva();
+  const f = { tipo: "agora", dia: "", faixa: "", pag: "pix", troco: "", querTroco: false };
+  let P = api.publico(), meus = [], antes = {};
+  const prod = id => P.produtos.find(p => p.id === id), preco = l => { const p = prod(l.pid); return l.modo === "novo" ? p.completo : p.preco };
+  const nSac = () => eu.sacola.reduce((a, l) => a + l.qtd, 0), subtotal = () => api.reais(eu.sacola.reduce((a, l) => a + l.qtd * preco(l), 0)), total = () => api.reais(subtotal() + P.loja.taxa);
+  const abertos = () => meus.filter(p => !["entregue", "cancelado"].includes(p.st)), end = () => eu.ends[eu.end] || eu.ends[0];
+  const fundo = p => p.cat === "agua" ? "agua" : "gas";
+  function atualiza() {
+    P = api.publico(); meus = api.doCliente(eu.id); const n = eu.sacola.length;
+    eu.sacola = eu.sacola.filter(l => prod(l.pid) && prod(l.pid).on && l.qtd > 0); if (eu.sacola.length !== n) salva();
+    meus.forEach(p => { if (antes[p.id] && antes[p.id] !== p.st) { toast({ separado: "Seu pedido já está com o entregador.", rota: "A moto saiu com o seu pedido!", entregue: "Pedido entregue. Conte como foi!", cancelado: "O pedido " + p.num + " foi cancelado.", novo: "Seu pedido voltou para a distribuidora." }[p.st]); if (navigator.vibrate) navigator.vibrate(120) } antes[p.id] = p.st });
+  }
+
+  /* ---------- pedir ---------- */
+  function pintaPedir() {
+    document.body.classList.toggle("noite", !P.aberta);
+    $("#aberto").innerHTML = P.aberta ? "Aberto, chega em até " + P.loja.prazo + " min" : "Fechado agora, dá para agendar"; $("#dot").classList.toggle("off", !P.aberta); $("#nomeLoja").textContent = P.loja.nome;
+    const a = abertos()[0], ult = meus.find(p => p.st === "entregue"), e = end();
+    $("#pedir").innerHTML = '<button class="onde" data-a="enderecos"><span class="bol">' + ico("pin", 19) + "</span><span><small>" + (e ? "Entregar em " + esc(e.rotulo) : "Onde vamos entregar?") + "</small><b>" + (e ? esc(linhaEnd(e)) : "Colocar meu endereço") + "</b></span>" + ico("chevronRight", 18) + "</button>" +
+      (a ? '<button class="andando" data-a="ir" data-v="pedidos"><span class="bol gira">' + ico(a.st === "rota" ? "bike" : "clock", 21) + "</span><span><small>Pedido " + a.num + "</small><b>" + STATUS[a.st] + "</b></span><em>Acompanhar</em></button>"
+        : ult ? '<div class="sempre"><span><small>O de sempre?</small><b>' + esc(resumo(ult)) + '</b></span><button class="mini" data-a="denovo" data-id="' + ult.id + '">' + ico("repeat", 17) + "Pedir de novo</button></div>" : "") +
+      '<h2>O que está faltando aí?</h2><div class="vitrine">' + P.produtos.map(p => {
+        const q = eu.sacola.filter(l => l.pid === p.id).reduce((s, l) => s + l.qtd, 0);
+        return '<div class="prod ' + fundo(p) + (p.on ? "" : " esgot") + '"><button class="ver" data-a="ficha" data-id="' + esc(p.id) + '"><span class="f"><img src="' + esc(p.img) + '" alt=""></span><b>' + esc(p.nome) + "</b><small>" + esc(p.obs) + '</small><span class="p">' + (p.on ? (p.vasilhame ? "<i>troca</i> " : "") + fmt(p.preco) : "Sem estoque hoje") + "</span></button>" + (p.on ? (q ? '<b class="tem">' + q + "</b>" : "") + '<button class="soma" data-a="ficha" data-id="' + esc(p.id) + '" aria-label="Escolher ' + esc(p.nome) + '">' + ico("plus", 22) + "</button>" : "") + "</div>" }).join("") + "</div>" +
+      '<p class="leg">Gás e água vão juntos na mesma entrega' + (P.loja.taxa ? ", com taxa de " + fmt(P.loja.taxa) : ", sem taxa") + ".</p>";
+    $("#verSacola").hidden = !nSac(); $("#verSacola").innerHTML = "<span><b>" + nSac() + "</b> " + (nSac() === 1 ? "item" : "itens") + " na sacola</span><strong>" + fmt(subtotal()) + "</strong>" + ico("chevronRight", 18);
+  }
+
+  function ficha(b) {
+    const p = prod(b.dataset.id); if (!p) return; if (!p.on) return toast(p.nome + " está sem estoque hoje.");
+    let q = 1, modo = p.vasilhame ? "" : "fardo";
+    const op = (m, t, s, v) => '<button class="escolha" data-m="' + m + '" aria-pressed="false"><i></i><span><b>' + t + "</b><small>" + s + "</small></span><strong>" + fmt(v) + "</strong></button>";
+    abrir('<div class="heroi ' + fundo(p) + '"><img src="' + esc(p.img) + '" alt=""></div><h2>' + esc(p.nome) + '</h2><p class="sub">' + esc(p.obs) + "</p>" +
+      (p.vasilhame ? '<p class="perg" id="perg">Você tem ' + (p.vasilhame === "galão" ? "o galão vazio" : "o " + esc(p.vasilhame) + " vazio") + ' para trocar?</p><div class="escolhas">' + op("troca", "Tenho, é só trocar", "O entregador leva o vazio", p.preco) + op("novo", "Não tenho", "Vai cheio, com " + esc(p.vasilhame) + " novo", p.completo) + "</div>" : "") +
+      '<div class="rod"><div class="step"><button class="mm" data-q="-1" aria-label="Menos um">' + ico("minus", 20) + '</button><span class="qt" aria-live="polite">1</span><button class="mm" data-q="1" aria-label="Mais um">' + ico("plus", 20) + '</button></div><button class="btn" id="add"></button></div>', p.nome);
+    const F = $("#folha"), upd = () => { F.querySelector(".qt").textContent = q; $("#add").textContent = modo ? "Colocar · " + fmt((modo === "novo" ? p.completo : p.preco) * q) : "Colocar na sacola" }; upd();
+    F.querySelectorAll("[data-m]").forEach(x => x.onclick = () => { modo = x.dataset.m; F.querySelectorAll("[data-m]").forEach(y => { y.classList.toggle("on", y === x); y.setAttribute("aria-pressed", y === x) }); upd() });
+    F.querySelectorAll("[data-q]").forEach(x => x.onclick = () => { q = Math.min(api.MAX_QTD, Math.max(1, q + +x.dataset.q)); upd() });
+    $("#add").onclick = () => { if (!modo) { const g = $("#perg"); g.classList.remove("falta"); void g.offsetWidth; g.classList.add("falta"); return toast("Diga se tem o vasilhame vazio.") } const l = eu.sacola.find(x => x.pid === p.id && x.modo === modo); l ? l.qtd = Math.min(api.MAX_QTD, l.qtd + q) : eu.sacola.push({ pid: p.id, modo, qtd: q }); salva(); fechar(); pintaTudo(); toast(q + "x " + p.nome + " na sacola") };
+  }
+
+  /* ---------- sacola e fechamento ---------- */
+  const chip = (g, v, t, on, extra) => '<button class="op' + (on ? " on" : "") + '" data-a="campo" data-g="' + g + '" data-v="' + esc(v) + '" aria-pressed="' + !!on + '"' + (extra || "") + ">" + t + "</button>";
+  function pintaSacola() {
+    if (!eu.sacola.length) { $("#sacola").innerHTML = '<div class="card vazio">' + ico("sacola", 40) + '<b>Sua sacola está vazia</b><p>Escolha o gás ou a água e volte aqui.</p><button class="btn" data-a="ir" data-v="pedir">Escolher agora</button></div>'; return }
+    if (!P.aberta) f.tipo = "agendado"; let d = P.agenda.find(x => x.dia === f.dia) || P.agenda[0]; if (d) { f.dia = d.dia; if (!d.faixas.includes(f.faixa)) f.faixa = d.faixas[0] }
+    const troco = valor(f.troco), t = total();
+    $("#sacola").innerHTML = '<div class="card">' + eu.sacola.map((l, i) => { const p = prod(l.pid); return '<div class="linha"><span class="mf ' + fundo(p) + '"><img src="' + esc(p.img) + '" alt=""></span><span class="n"><b>' + esc(p.nome) + "</b><small>" + MODOS[l.modo] + "</small><strong>" + fmt(l.qtd * preco(l)) + '</strong></span><span class="step"><button class="mm" data-a="qtd" data-i="' + i + '" data-d="-1" aria-label="Menos um">' + ico(l.qtd > 1 ? "minus" : "trash", 18) + '</button><span class="qt">' + l.qtd + '</span><button class="mm" data-a="qtd" data-i="' + i + '" data-d="1" aria-label="Mais um">' + ico("plus", 18) + "</button></span></div>" }).join("") + '<button class="lnk" data-a="ir" data-v="pedir">Colocar mais itens</button></div>' +
+      '<div class="card"><h3>Onde entregar</h3>' + (eu.ends.length ? '<div class="escolhas">' + eu.ends.map((e, i) => '<button class="escolha' + (i === eu.end ? " on" : "") + '" data-a="usaEnd" data-i="' + i + '" aria-pressed="' + (i === eu.end) + '"><i></i><span><b>' + esc(e.rotulo) + "</b><small>" + esc(linhaEnd(e)) + "</small></span></button>").join("") + "</div>" : '<p class="sub">Ainda não temos seu endereço.</p>') + '<button class="btn sec" data-a="novoEnd">' + ico("plus", 18) + (eu.ends.length ? "Outro endereço" : "Colocar endereço") + "</button></div>" +
+      '<div class="card"><h3>Quando</h3><div class="ops">' + chip("tipo", "agora", "Agora, até " + P.loja.prazo + " min", f.tipo === "agora", P.aberta ? "" : " disabled") + chip("tipo", "agendado", "Agendar", f.tipo === "agendado") + "</div>" + (f.tipo === "agendado" ? (d ? '<label>Dia</label><div class="ops rola">' + P.agenda.map(x => chip("dia", x.dia, nomeDia(x.dia), x.dia === f.dia)).join("") + '</div><label>Período</label><div class="ops">' + d.faixas.map(k => chip("faixa", k, api.FAIXAS[k].nome + ", " + api.FAIXAS[k].ini + "h às " + api.FAIXAS[k].fim + "h", k === f.faixa)).join("") + "</div>" : '<p class="erro">Sem horário para agendar nesta semana.</p>') : "") + "</div>" +
+      '<div class="card"><h3>Pagamento na entrega</h3><div class="ops">' + Object.entries({ pix: "Pix", dinheiro: "Dinheiro", cartao: "Cartão" }).map(([k, n]) => chip("pag", k, ico({ pix: "pix", dinheiro: "cash", cartao: "card" }[k], 18) + n, f.pag === k)).join("") + "</div>" + (f.pag === "dinheiro" ? '<label>Precisa de troco?</label><div class="ops">' + chip("querTroco", "", "Não", !f.querTroco) + chip("querTroco", "1", "Sim", f.querTroco) + "</div>" + (f.querTroco ? '<label for="troco">Vai pagar com quanto?</label><input id="troco" data-c="troco" inputmode="decimal" maxlength="9" placeholder="Ex.: 200" value="' + esc(f.troco) + '"><p class="aviso" id="avTroco">' + (troco >= t ? "O entregador leva " + fmt(troco - t) + " de troco." : "") + "</p>" : "") : "") + "</div>" +
+      '<div class="card"><h3>Quem recebe</h3><label for="nome">Nome</label><input id="nome" data-c="nome" autocomplete="name" maxlength="60" placeholder="Ex.: Maria José" value="' + esc(eu.nome) + '"><label for="zap">WhatsApp</label><input id="zap" data-c="zap" type="tel" inputmode="tel" autocomplete="tel-national" maxlength="16" placeholder="(81) 90000-0000" value="' + esc(telBonito(eu.zap)) + '"><p class="aviso">Só para a entrega. Sem senha e sem CPF.</p></div>' +
+      '<div class="card fecho"><p><span>Itens</span><span>' + fmt(subtotal()) + "</span></p><p><span>Entrega</span><span>" + (P.loja.taxa ? fmt(P.loja.taxa) : "Grátis") + '</span></p><p class="total"><span>Total</span><span>' + fmt(t) + '</span></p><button class="btn" id="enviar" data-a="enviar">Fazer pedido</button></div>';
+  }
+  function enviar(b) {
+    if (!end()) { toast("Coloque o endereço da entrega."); return novoEnd() }
+    if (f.pag === "dinheiro" && f.querTroco && valor(f.troco) < total()) { $("#troco").focus(); return toast(ERROS.TROCO) }
+    if (api.limpa(eu.nome, 60).length < 2) { $("#nome").focus(); return toast(ERROS.NOME) } if (eu.zap.length < 10) { $("#zap").focus(); return toast(ERROS.ZAP) }
+    b.disabled = true;
+    const r = tenta(() => api.criar({ cliente: eu.id, nome: eu.nome, zap: eu.zap, end: end(), itens: eu.sacola, total: total(), quando: f.tipo === "agora" ? { tipo: "agora" } : { tipo: "agendado", dia: f.dia, faixa: f.faixa }, pag: { tipo: f.pag, troco: f.pag === "dinheiro" && f.querTroco ? valor(f.troco) : 0 } }));
+    if (!r) { b.disabled = false; return }
+    eu.sacola = []; f.troco = ""; f.querTroco = false; salva(); ir("pedidos");
+    abrir('<div class="centro"><div class="okk">' + ico("check", 38) + "</div><h2>Pedido " + r.num + ' feito!</h2><p class="sub">' + (f.tipo === "agora" ? "A distribuidora já recebeu. Acompanhe por aqui." : "Ficou agendado para " + nomeDia(f.dia) + ", " + api.FAIXAS[f.faixa].nome.toLowerCase() + ".") + "</p>" + (r.codigo ? '<div class="cod"><small>Código da entrega</small><b>' + r.codigo + "</b><p>Fale para o entregador só quando ele chegar.</p></div>" : "") + '</div><button class="btn" data-a="fechar">Acompanhar pedido</button>', "Pedido feito");
+  }
+
+  /* ---------- pedidos ---------- */
+  function passos(p) { const n = { novo: 0, separado: 1, rota: 2, entregue: 3 }[p.st]; return '<div class="passos">' + ["Recebido", "Separado", "Na rua", "Entregue"].map((t, i) => '<span class="' + (i <= n ? "on" : "") + (i === n && n < 3 ? " agora" : "") + '"><i></i>' + t + "</span>").join("") + "</div>" }
+  function pintaPedidos() {
+    Mapa.limpa(); const ab = abertos(), fe = meus.filter(p => !ab.includes(p));
+    if (!meus.length) { $("#pedidos").innerHTML = '<div class="card vazio">' + ico("recibo", 40) + '<b>Nenhum pedido ainda</b><p>Quando você pedir, a entrega aparece aqui.</p><button class="btn" data-a="ir" data-v="pedir">Fazer um pedido</button></div>'; return }
+    const mapaDe = ab.find(p => p.st === "rota");
+    $("#pedidos").innerHTML = ab.map(p => '<div class="card ped"><div class="topo"><b>Pedido ' + p.num + '</b><span class="st ' + p.st + '">' + STATUS[p.st] + "</span></div>" + (p.quando.tipo === "agendado" ? '<p class="aviso">Agendado para ' + quandoTxt(p.quando) + "</p>" : "") + (p === mapaDe ? '<div class="mapa" id="mapa"></div>' : "") + passos(p) +
+      (p.entNome ? '<div class="quemvem"><span class="bol">' + esc(p.entNome[0]) + "</span><span><small>Quem leva</small><b>" + esc(p.entNome) + "</b></span></div>" : "") + (p.codigo ? '<div class="cod"><small>Código da entrega</small><b>' + p.codigo + "</b><p>Fale para o entregador só quando ele chegar.</p></div>" : "") + detalhes(p) +
+      (p.st === "novo" || p.st === "separado" ? '<button class="lnk perigo" data-a="cancela" data-id="' + p.id + '">Cancelar pedido</button>' : "") + "</div>").join("") +
+      (fe.length ? "<h2>Já pedi</h2>" + fe.slice(0, 12).map(p => '<div class="card ped"><div class="topo"><b>' + esc(resumo(p)) + '</b><span class="st ' + p.st + '">' + STATUS[p.st] + '</span></div><p class="aviso">' + new Date(p.criado).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) + ", " + fmt(p.total) + ", " + paga(p) + "</p>" + (p.st === "entregue" ? (p.nota ? '<p class="nota">' + estrelas(p.nota.n) + " Obrigado!</p>" : '<button class="btn sec" data-a="avalia" data-id="' + p.id + '">' + ico("star", 18) + "Avaliar entrega</button>") : "") + '<button class="mini" data-a="denovo" data-id="' + p.id + '">' + ico("repeat", 17) + "Pedir de novo</button></div>").join("") : "");
+    if (mapaDe && tela === "pedidos") Mapa.monta($("#mapa"), mapaDe, P.loja);
+  }
+  const detalhes = p => '<details><summary>Ver o pedido<span>' + fmt(p.total) + "</span></summary>" + p.itens.map(i => "<p><span>" + i.qtd + "x " + esc(i.nome) + "<small>" + MODOS[i.modo] + "</small></span><span>" + fmt(i.qtd * i.preco) + "</span></p>").join("") + "<p><span>" + paga(p) + (p.pag.troco ? "<small>Troco para " + fmt(p.pag.troco) + "</small>" : "") + "</span></p><p><span>" + esc(linhaEnd(p.end)) + (p.end.ref ? "<small>" + esc(p.end.ref) + "</small>" : "") + "</span></p></details>";
+  function denovo(b) {
+    const p = meus.find(x => x.id === b.dataset.id); if (!p) return; const fora = []; eu.sacola = [];
+    p.itens.forEach(i => { const x = prod(i.pid); x && x.on ? eu.sacola.push({ pid: i.pid, modo: x.vasilhame ? (i.modo === "novo" ? "novo" : "troca") : "fardo", qtd: i.qtd }) : fora.push(i.nome) }); salva();
+    if (!eu.sacola.length) return toast("Esses itens estão sem estoque hoje."); ir("sacola"); toast(fora.length ? "Sem estoque hoje: " + fora.join(", ") : "Tudo na sacola. Confira e envie.");
+  }
+  function avalia(b) {
+    const id = b.dataset.id; let n = 0; const tags = new Set();
+    abrir('<div class="centro"><h2>Como foi a entrega?</h2><div class="stars">' + [1, 2, 3, 4, 5].map(i => '<button data-n="' + i + '" aria-label="' + i + ' de 5">★</button>').join("") + '</div></div><div class="ops meio">' + ["Chegou rápido", "Entregador educado", "Preço justo", "Fácil de pedir"].map(t => '<button class="op" data-t="' + t + '">' + t + "</button>").join("") + '</div><label for="cmt">Quer contar mais? (opcional)</label><textarea id="cmt" rows="2" maxlength="200"></textarea><button class="btn" id="mandaNota" disabled>Enviar avaliação</button>', "Avaliar entrega");
+    $$("#folha [data-n]").forEach(x => x.onclick = () => { n = +x.dataset.n; $$("#folha [data-n]").forEach(y => y.classList.toggle("on", +y.dataset.n <= n)); $("#mandaNota").disabled = false });
+    $$("#folha [data-t]").forEach(x => x.onclick = () => { const t = x.dataset.t; tags.has(t) ? tags.delete(t) : tags.add(t); x.classList.toggle("on", tags.has(t)) });
+    $("#mandaNota").onclick = () => { if (tenta(() => api.avaliar(eu.id, id, n, [...tags], $("#cmt").value), "Obrigado pela avaliação!")) fechar() };
+  }
+
+  /* ---------- conta e endereços ---------- */
+  function pintaConta() {
+    $("#conta").innerHTML = '<div class="card"><h3>Meus endereços</h3>' + (eu.ends.length ? eu.ends.map((e, i) => '<div class="linha"><span class="bol">' + ico(e.rotulo === "Trabalho" ? "briefcase" : "home", 19) + '</span><span class="n"><b>' + esc(e.rotulo) + "</b><small>" + esc(linhaEnd(e)) + '</small></span><button class="lnk" data-a="novoEnd" data-i="' + i + '">Editar</button></div>').join("") : '<p class="sub">Nenhum endereço salvo.</p>') + '<button class="btn sec" data-a="novoEnd">' + ico("plus", 18) + "Novo endereço</button></div>" +
+      '<div class="card"><h3>Seus dados</h3><p class="sub">' + (eu.nome ? esc(eu.nome) + (eu.zap ? ", " + esc(telBonito(eu.zap)) : "") : "Pedimos nome e WhatsApp só na hora de fechar.") + '</p><p class="aviso">Endereço e contato ficam guardados neste celular e vão para a distribuidora só quando você faz um pedido.</p><button class="lnk perigo" data-a="apaga">Apagar meus dados deste celular</button></div>' +
+      '<div class="card"><h3>Falar com a distribuidora</h3><button class="btn zap" data-a="zap">' + ico("whatsapp", 20) + "Chamar no WhatsApp</button></div>";
+  }
+  function novoEnd(b) {
+    const i = b && b.dataset.i !== undefined ? +b.dataset.i : -1, e = eu.ends[i] || { rotulo: eu.ends.some(x => x.rotulo === "Casa") ? "Trabalho" : "Casa", rua: "", num: "", bairro: "", ref: "" }; let rot = e.rotulo;
+    abrir("<h2>" + (i < 0 ? "Novo endereço" : "Editar endereço") + '</h2><div class="ops">' + ["Casa", "Trabalho", "Outro"].map(r => '<button type="button" class="op' + (r === rot ? " on" : "") + '" data-r="' + r + '">' + r + "</button>").join("") + '</div><form id="fe"><label for="rua">Rua</label><input id="rua" maxlength="80" autocomplete="address-line1" placeholder="Ex.: Rua do Coqueiral" value="' + esc(e.rua) + '"><div class="dupla"><div><label for="num">Número</label><input id="num" maxlength="12" placeholder="Ex.: 245" value="' + esc(e.num) + '"></div><div><label for="bai">Bairro</label><input id="bai" list="bairros" maxlength="40" placeholder="Ex.: Janga" value="' + esc(e.bairro) + '"><datalist id="bairros">' + Object.keys(api.BAIRROS).map(x => '<option value="' + x + '">').join("") + '</datalist></div></div><label for="ref">Ponto de referência (opcional)</label><input id="ref" maxlength="120" placeholder="Ex.: portão cinza, perto da padaria" value="' + esc(e.ref) + '"><button class="btn">Salvar endereço</button></form>' + (i >= 0 ? '<button class="lnk perigo" id="tiraEnd">Remover endereço</button>' : ""), "Endereço");
+    $$("#folha [data-r]").forEach(x => x.onclick = () => { rot = x.dataset.r; $$("#folha [data-r]").forEach(y => y.classList.toggle("on", y === x)) });
+    $("#fe").onsubmit = ev => { ev.preventDefault(); const n = tenta(() => api.endereco({ rotulo: rot, rua: $("#rua").value, num: $("#num").value, bairro: $("#bai").value, ref: $("#ref").value })); if (!n) return; if (i < 0) { eu.ends.push(n); eu.end = eu.ends.length - 1 } else eu.ends[i] = n; salva(); fechar(); pintaTudo(true); toast("Endereço salvo.") };
+    if ($("#tiraEnd")) $("#tiraEnd").onclick = () => { eu.ends.splice(i, 1); eu.end = 0; salva(); fechar(); pintaTudo(true) };
+  }
+  function zap() {
+    const p = abertos()[0], m = p ? "Olá! Quero falar sobre o pedido " + p.num + "." : "Olá! Quero tirar uma dúvida sobre gás e água.", n = api.soNum(P.loja.whats);
+    if (n.length >= 10) return void window.open("https://wa.me/55" + n + "?text=" + encodeURIComponent(m), "_blank", "noopener");
+    abrir('<h2>WhatsApp da distribuidora</h2><p class="sub">Aqui abre a conversa com o número da loja e a mensagem já escrita:</p><div class="balao">' + esc(m) + '</div><p class="aviso">Demonstração: ainda não há número cadastrado, então nada é enviado.</p><button class="btn" data-a="fechar">Entendi</button>', "WhatsApp");
+  }
+  function lojaInfo() { abrir("<h2>" + esc(P.loja.nome) + '</h2><p class="sub">' + esc(P.loja.endereco) + '</p><h3>Horário</h3><div class="hor">' + P.loja.horario.map(h => "<p><span>" + esc(h.nome) + "</span><b>" + (h.on ? h.abre + " às " + h.fecha : "Fechado") + "</b></p>").join("") + '</div><button class="btn zap" data-a="zap">' + ico("whatsapp", 20) + "Chamar no WhatsApp</button>", "Sobre a loja") }
+
+  Object.assign(ACOES, { ficha, enviar, denovo, avalia, novoEnd, zap, lojaInfo, enderecos: () => eu.ends.length ? ir("conta") : novoEnd(),
+    qtd: b => { const l = eu.sacola[+b.dataset.i]; if (!l) return; l.qtd = Math.min(api.MAX_QTD, l.qtd + +b.dataset.d); if (l.qtd < 1) eu.sacola.splice(+b.dataset.i, 1); salva(); pintaTudo(true) },
+    campo: b => { const g = b.dataset.g; f[g] = g === "querTroco" ? !!b.dataset.v : b.dataset.v; pintaTudo(true) }, usaEnd: b => { eu.end = +b.dataset.i; salva(); pintaTudo(true) },
+    cancela: b => { const id = b.dataset.id; abrir('<h2>Cancelar o pedido?</h2><p class="sub">A distribuidora é avisada na hora.</p><button class="btn perigo" id="simc">Sim, cancelar</button><button class="btn sec" data-a="fechar">Voltar</button>', "Cancelar"); $("#simc").onclick = () => { fechar(); tenta(() => api.cancelarCliente(eu.id, id)) } },
+    apaga: () => { abrir('<h2>Apagar seus dados?</h2><p class="sub">Saem deste celular o nome, o WhatsApp, os endereços e a lista de pedidos.</p><button class="btn perigo" id="sima">Apagar</button><button class="btn sec" data-a="fechar">Voltar</button>', "Apagar dados"); $("#sima").onclick = () => { eu = { id: api.uuid(), nome: "", zap: "", ends: [], end: 0, sacola: [] }; antes = {}; salva(); fechar(); pintaTudo(true); toast("Dados apagados deste celular.") } } });
+  document.addEventListener("input", e => {
+    const c = e.target.dataset.c; if (!c) return;
+    if (c === "zap") { eu.zap = api.soNum(e.target.value); if (e.inputType !== "deleteContentBackward") e.target.value = telBonito(eu.zap); salva() } else if (c === "nome") { eu.nome = e.target.value.slice(0, 60); salva() }
+    else if (c === "troco") { f.troco = e.target.value; const v = valor(f.troco), t = total(); $("#avTroco").textContent = v >= t ? "O entregador leva " + fmt(v - t) + " de troco." : "" }
+  });
+  addEventListener("storage", e => { if (e.key === null || (e.key === "gasagua:v2:cliente" && !e.newValue)) location.reload() });   // recomeçou a demonstração
+
+  $("#cena").innerHTML = CENA;
+  comeca("pedir", () => { atualiza(); ({ pedir: pintaPedir, sacola: pintaSacola, pedidos: pintaPedidos, conta: pintaConta })[tela](); if (tela !== "pedir") $("#verSacola").hidden = true },
+    [{ id: "pedir", nome: "Pedir", ico: "botijao" }, { id: "sacola", nome: "Sacola", ico: "sacola", conta: nSac }, { id: "pedidos", nome: "Pedidos", ico: "recibo", conta: () => abertos().length }, { id: "conta", nome: "Conta", ico: "user" }]);
+  setInterval(() => { const a = api.publico().aberta; if (a !== P.aberta) pintaTudo() }, 30000);
+})();

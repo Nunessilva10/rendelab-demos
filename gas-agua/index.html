@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://tile.openstreetmap.org; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gás &amp; Água do Bairro · Demonstração Rendelab</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0C3A40">
+<link rel="icon" href="icones/cliente.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icones/cliente-180.png">
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body class="hub">
+<div class="hub-topo"><div id="cena"></div><div class="hub-tit"><h1>Gás &amp; Água do Bairro</h1><p>Um pedido, três telas: o cliente pede, a loja manda, o entregador leva.</p></div></div>
+<main class="hub-main">
+<article><div class="rot"><span class="bol" data-ico="botijao"></span><span><h2>Cliente</h2><p>Pede e acompanha a entrega</p></span><a class="mini" href="cliente.html">Abrir</a></div><div class="quadro-app" data-src="cliente.html" data-nome="Cliente"></div></article>
+<article><div class="rot"><span class="bol" data-ico="store"></span><span><h2>Distribuidora</h2><p>Recebe e manda para a rua</p></span><a class="mini" href="painel.html">Abrir</a></div><div class="quadro-app" data-src="painel.html" data-nome="Distribuidora"></div></article>
+<article><div class="rot"><span class="bol" data-ico="bike"></span><span><h2>Entregador</h2><p>Leva, recebe e presta contas</p></span><a class="mini" href="entregador.html">Abrir</a></div><div class="quadro-app" data-src="entregador.html" data-nome="Entregador"></div></article>
+</main>
+<p class="hub-pe">Demonstração da Rendelab. Marca, preços e pessoas são fictícios. <button class="lnk" id="recomecar">Recomeçar demonstração</button></p>
+<div class="toast" id="toast"></div><div class="modal" id="modal"><div class="folha" id="folha"></div></div>
+
+<script src="js/icones.js"></script>
+<script src="js/api.js"></script>
+<script src="js/base.js"></script>
+<script src="js/cena.js"></script>
+<script src="js/menu.js"></script>
+</body>
+</html>
