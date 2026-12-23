@@ -6,8 +6,8 @@
  "start_url": "./cliente.html",
  "scope": "./",
  "display": "standalone",
- "background_color": "#EAF2F1",
- "theme_color": "#0C3A40",
+ "background_color": "#E9F0FC",
+ "theme_color": "#123C96",
  "icons": [
   {
    "src": "icones/cliente-192.png",

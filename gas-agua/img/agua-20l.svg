@@ -5,36 +5,36 @@
       <stop offset="100%" stop-color="#EAEFE9"/>
     </radialGradient>
     <linearGradient id="jugGlass" x1="114" y1="180" x2="286" y2="180" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#0C6B6A" stop-opacity="0.34"/>
-      <stop offset="18%" stop-color="#6DD5D1" stop-opacity="0.46"/>
-      <stop offset="45%" stop-color="#D7F7F5" stop-opacity="0.62"/>
-      <stop offset="76%" stop-color="#2FA5A2" stop-opacity="0.4"/>
-      <stop offset="100%" stop-color="#0B5F5E" stop-opacity="0.36"/>
+      <stop offset="0%" stop-color="#0C326B" stop-opacity="0.34"/>
+      <stop offset="18%" stop-color="#6D97D5" stop-opacity="0.46"/>
+      <stop offset="45%" stop-color="#D7E4F7" stop-opacity="0.62"/>
+      <stop offset="76%" stop-color="#2F5EA5" stop-opacity="0.4"/>
+      <stop offset="100%" stop-color="#0B2D5F" stop-opacity="0.36"/>
     </linearGradient>
     <linearGradient id="waterFill" x1="200" y1="150" x2="200" y2="334" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#5ED2CE" stop-opacity="0.48"/>
-      <stop offset="55%" stop-color="#199B99" stop-opacity="0.58"/>
-      <stop offset="100%" stop-color="#0E7C7B" stop-opacity="0.72"/>
+      <stop offset="0%" stop-color="#5E8CD2" stop-opacity="0.48"/>
+      <stop offset="55%" stop-color="#194D9B" stop-opacity="0.58"/>
+      <stop offset="100%" stop-color="#0E3A7C" stop-opacity="0.72"/>
     </linearGradient>
     <radialGradient id="floorW" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#0E4B4A" stop-opacity="0.2"/>
-      <stop offset="100%" stop-color="#0E4B4A" stop-opacity="0"/>
+      <stop offset="0%" stop-color="#0E264B" stop-opacity="0.2"/>
+      <stop offset="100%" stop-color="#0E264B" stop-opacity="0"/>
     </radialGradient>
   </defs>
   <ellipse cx="200" cy="346" rx="98" ry="16" fill="url(#floorW)"/>
 
   <!-- Bottle neck & tamper cap -->
-  <rect x="176" y="72" width="48" height="32" rx="6" fill="#BCECE9" stroke="#0E7C7B" stroke-opacity="0.35" stroke-width="2"/>
-  <rect x="172" y="58" width="56" height="20" rx="7" fill="#0E7C7B"/>
+  <rect x="176" y="72" width="48" height="32" rx="6" fill="#BCCFEC" stroke="#0E3A7C" stroke-opacity="0.35" stroke-width="2"/>
+  <rect x="172" y="58" width="56" height="20" rx="7" fill="#0E3A7C"/>
   <rect x="172" y="72" width="56" height="5" rx="2" fill="#FFFFFF" fill-opacity="0.8"/>
 
   <!-- 20L jug silhouette -->
-  <path d="M174 102h52c6 18 58 28 58 64v148c0 16-13 28-29 28H145c-16 0-29-12-29-28V166c0-36 52-46 58-64z" fill="url(#jugGlass)" stroke="#0E7C7B" stroke-opacity="0.32" stroke-width="2.5"/>
+  <path d="M174 102h52c6 18 58 28 58 64v148c0 16-13 28-29 28H145c-16 0-29-12-29-28V166c0-36 52-46 58-64z" fill="url(#jugGlass)" stroke="#0E3A7C" stroke-opacity="0.32" stroke-width="2.5"/>
 
   <!-- Inner water volume -->
   <path d="M124 176c26-8 54 6 76 0s50-6 76 0v136c0 12-10 22-22 22H146c-12 0-22-10-22-22V176z" fill="url(#waterFill)"/>
   <!-- Water surface reflection -->
-  <ellipse cx="200" cy="175" rx="74" ry="8" fill="#E6FFFD" fill-opacity="0.6"/>
+  <ellipse cx="200" cy="175" rx="74" ry="8" fill="#E6F0FF" fill-opacity="0.6"/>
 
   <!-- Structural horizontal ribs of 20L jug -->
   <path d="M119 208c28 5 134 5 162 0" stroke="#FFFFFF" stroke-opacity="0.58" stroke-width="3" stroke-linecap="round"/>
@@ -48,5 +48,5 @@
 
   <!-- Subtle minimal capacity badge (unbranded) -->
   <rect x="156" y="218" width="88" height="28" rx="14" fill="#FFFFFF" fill-opacity="0.88"/>
-  <text x="200" y="237" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="800" fill="#0B5F5E" letter-spacing="0.6">ÁGUA · 20 L</text>
+  <text x="200" y="237" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="800" fill="#0B2D5F" letter-spacing="0.6">ÁGUA · 20 L</text>
 </svg>

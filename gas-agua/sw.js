@@ -1,5 +1,5 @@
 /* Guarda só os arquivos do próprio app para abrir com sinal fraco. Nada de pedido ou dado de cliente entra aqui. */
-const VERSAO = "gasagua-v2-1";
+const VERSAO = "gasagua-v2-2";
 const ARQUIVOS = ["index.html", "cliente.html", "entregador.html", "painel.html", "css/estilo.css", "js/icones.js", "js/api.js", "js/base.js", "js/cena.js", "js/mapa.js", "js/cliente.js", "js/entregador.js", "js/painel.js", "js/menu.js", "leaflet/leaflet.js", "leaflet/leaflet.css", "fontes/baloo2.woff2", "fontes/jakarta.woff2", "img/p13.svg", "img/p45.svg", "img/agua-20l.svg", "img/fardo-agua.svg", "icones/cliente.svg", "icones/entregador.svg", "icones/painel.svg"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(VERSAO).then(c => c.addAll(ARQUIVOS))); self.skipWaiting() });
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith("gasagua-") && x !== VERSAO).map(x => caches.delete(x)))).then(() => self.clients.claim())));
