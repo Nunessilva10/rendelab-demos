@@ -25,7 +25,7 @@
       '<h2>O que está faltando aí?</h2><div class="vitrine">' + P.produtos.map(p => {
         const q = eu.sacola.filter(l => l.pid === p.id).reduce((s, l) => s + l.qtd, 0);
         return '<div class="prod ' + fundo(p) + (p.on ? "" : " esgot") + '"><button class="ver" data-a="ficha" data-id="' + esc(p.id) + '"><span class="f"><img src="' + esc(p.img) + '" alt=""></span><b>' + esc(p.nome) + "</b><small>" + esc(p.obs) + '</small><span class="p">' + (p.on ? (p.vasilhame ? "<i>troca</i> " : "") + fmt(p.preco) : "Sem estoque hoje") + "</span></button>" + (p.on ? (q ? '<b class="tem">' + q + "</b>" : "") + '<button class="soma" data-a="ficha" data-id="' + esc(p.id) + '" aria-label="Escolher ' + esc(p.nome) + '">' + ico("plus", 22) + "</button>" : "") + "</div>" }).join("") + "</div>" +
-      '<p class="leg">Gás e água vão juntos na mesma entrega' + (P.loja.taxa ? ", com taxa de " + fmt(P.loja.taxa) : ", sem taxa") + ".</p>";
+      '<p class="leg">Gás e água vão juntos na mesma entrega' + (P.loja.taxa ? ", com taxa de " + fmt(P.loja.taxa) : ", sem taxa") + ". Fotos ilustrativas.</p>";
     $("#verSacola").hidden = !nSac(); $("#verSacola").innerHTML = "<span><b>" + nSac() + "</b> " + (nSac() === 1 ? "item" : "itens") + " na sacola</span><strong>" + fmt(subtotal()) + "</strong>" + ico("chevronRight", 18);
   }
 
@@ -70,7 +70,7 @@
   function passos(p) { const n = { novo: 0, separado: 1, rota: 2, entregue: 3 }[p.st]; return '<div class="passos">' + ["Recebido", "Separado", "Na rua", "Entregue"].map((t, i) => '<span class="' + (i <= n ? "on" : "") + (i === n && n < 3 ? " agora" : "") + '"><i></i>' + t + "</span>").join("") + "</div>" }
   function pintaPedidos() {
     Mapa.limpa(); const ab = abertos(), fe = meus.filter(p => !ab.includes(p));
-    if (!meus.length) { $("#pedidos").innerHTML = '<div class="card vazio">' + ico("recibo", 40) + '<b>Nenhum pedido ainda</b><p>Quando você pedir, a entrega aparece aqui.</p><button class="btn" data-a="ir" data-v="pedir">Fazer um pedido</button></div>'; return }
+    if (!meus.length) { $("#pedidos").innerHTML = '<div class="card vazio">' + ico("history", 40) + '<b>Nenhum pedido ainda</b><p>Quando você pedir, a entrega aparece aqui.</p><button class="btn" data-a="ir" data-v="pedir">Fazer um pedido</button></div>'; return }
     const mapaDe = ab.find(p => p.st === "rota");
     $("#pedidos").innerHTML = ab.map(p => '<div class="card ped"><div class="topo"><b>Pedido ' + p.num + '</b><span class="st ' + p.st + '">' + STATUS[p.st] + "</span></div>" + (p.quando.tipo === "agendado" ? '<p class="aviso">Agendado para ' + quandoTxt(p.quando) + "</p>" : "") + (p === mapaDe ? '<div class="mapa" id="mapa"></div>' : "") + passos(p) +
       (p.entNome ? '<div class="quemvem"><span class="bol">' + esc(p.entNome[0]) + "</span><span><small>Quem leva</small><b>" + esc(p.entNome) + "</b></span></div>" : "") + (p.codigo ? '<div class="cod"><small>Código da entrega</small><b>' + p.codigo + "</b><p>Fale para o entregador só quando ele chegar.</p></div>" : "") + detalhes(p) +
@@ -124,8 +124,7 @@
   });
   addEventListener("storage", e => { if (e.key === null || (e.key === "gasagua:v2:cliente" && !e.newValue)) location.reload() });   // recomeçou a demonstração
 
-  $("#cena").innerHTML = CENA;
   comeca("pedir", () => { atualiza(); ({ pedir: pintaPedir, sacola: pintaSacola, pedidos: pintaPedidos, conta: pintaConta })[tela](); if (tela !== "pedir") $("#verSacola").hidden = true },
-    [{ id: "pedir", nome: "Pedir", ico: "botijao" }, { id: "sacola", nome: "Sacola", ico: "sacola", conta: nSac }, { id: "pedidos", nome: "Pedidos", ico: "recibo", conta: () => abertos().length }, { id: "conta", nome: "Conta", ico: "user" }]);
+    [{ id: "pedir", nome: "Pedir", ico: "recibo" }, { id: "sacola", nome: "Sacola", ico: "sacola", conta: nSac }, { id: "pedidos", nome: "Pedidos", ico: "history", conta: () => abertos().length }, { id: "conta", nome: "Conta", ico: "user" }]);
   setInterval(() => { const a = api.publico().aberta; if (a !== P.aberta) pintaTudo() }, 30000);
 })();

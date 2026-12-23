@@ -26,14 +26,14 @@ const api = (function () {
     const it = (pid, nome, cat, modo, qtd, preco) => ({ pid, nome, cat, modo, qtd, preco });
     const feito = (num, nome, zap, end, itens, pag, ent, criado, nota) => { const total = itens.reduce((a, i) => a + i.qtd * i.preco, 0); return { id: uuid(), num, cliente: "exemplo-" + num, nome, zap, end, itens, sub: total, taxa: 0, total, quando: { tipo: "agora" }, pag, st: "entregue", ent, codigo: "0000", tent: 0, criado, saiu: criado + 9 * MIN, fim: criado + 27 * MIN, nota, semCodigo: "", ocorr: "" } };
     return {
-      v: 2, seq: 1044, seguro: true,
+      v: 3, seq: 1044, seguro: true,
       loja: { nome: "Gás & Água do Bairro", cidade: "Paulista, PE", endereco: "Janga, Paulista, PE", whats: "", modo: "aberta", prazo: 35, taxa: 0, coord: [-7.9412, -34.8435],
         horario: [{ nome: "Segunda a sexta", dias: [1, 2, 3, 4, 5], on: true, abre: "07:00", fecha: "20:00" }, { nome: "Sábado", dias: [6], on: true, abre: "07:00", fecha: "19:00" }, { nome: "Domingo", dias: [0], on: true, abre: "08:00", fecha: "14:00" }] },
       produtos: [
-        { id: "p13", cat: "gas", nome: "Botijão P13", obs: "Gás de cozinha, 13 kg", img: "img/p13.svg", vasilhame: "botijão", preco: 108, completo: 338, on: true },
-        { id: "agua20", cat: "agua", nome: "Galão 20 litros", obs: "Água mineral com lacre", img: "img/agua-20l.svg", vasilhame: "galão", preco: 12, completo: 34, on: true },
-        { id: "p45", cat: "gas", nome: "Cilindro P45", obs: "Comércio e condomínio, 45 kg", img: "img/p45.svg", vasilhame: "cilindro", preco: 420, completo: 1150, on: true },
-        { id: "fardo500", cat: "agua", nome: "Fardo 12 x 500 ml", obs: "Garrafinhas sem gás", img: "img/fardo-agua.svg", vasilhame: "", preco: 18, completo: 0, on: true }
+        { id: "p13", cat: "gas", nome: "Botijão P13", obs: "Gás de cozinha, 13 kg", img: "img/p13.jpg", vasilhame: "botijão", preco: 108, completo: 338, on: true },
+        { id: "agua20", cat: "agua", nome: "Galão 20 litros", obs: "Água mineral com lacre", img: "img/agua-20l.jpg", vasilhame: "galão", preco: 12, completo: 34, on: true },
+        { id: "p45", cat: "gas", nome: "Cilindro P45", obs: "Comércio e condomínio, 45 kg", img: "img/p45.jpg", vasilhame: "cilindro", preco: 420, completo: 1150, on: true },
+        { id: "fardo500", cat: "agua", nome: "Fardo 12 x 500 ml", obs: "Garrafinhas sem gás", img: "img/fardo-agua.jpg", vasilhame: "", preco: 18, completo: 0, on: true }
       ],
       entregadores: [{ id: "e1", nome: "Carlos Eduardo", veiculo: "Moto" }, { id: "e2", nome: "Rafael Silva", veiculo: "Moto" }, { id: "e3", nome: "João Vitor", veiculo: "Triciclo de carga" }],
       pedidos: [
@@ -44,7 +44,7 @@ const api = (function () {
   }
 
   /* ---------- guarda ---------- */
-  const bom = b => b && b.v === 2 && b.loja && Array.isArray(b.loja.horario) && Array.isArray(b.produtos) && Array.isArray(b.pedidos) && Array.isArray(b.entregadores);
+  const bom = b => b && b.v === 3 && b.loja && Array.isArray(b.loja.horario) && Array.isArray(b.produtos) && Array.isArray(b.pedidos) && Array.isArray(b.entregadores);
   let memoria = null;   // se o navegador bloquear a gravação, a demonstração continua nesta aba
   function ler() {
     try { const b = JSON.parse(localStorage.getItem(CHAVE)); if (bom(b)) return b } catch (e) {}
