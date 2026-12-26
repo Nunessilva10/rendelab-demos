@@ -10,7 +10,8 @@ const STATUS = { novo: "Recebido", separado: "Com o entregador", rota: "Saiu par
 const DIAS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 function nomeDia(k) { const [a, m, d] = k.split("-").map(Number), t = new Date(a, m - 1, d), n = Math.round((t - api.inicioDia(Date.now())) / 864e5); return (n === 0 ? "Hoje" : n === 1 ? "Amanhã" : DIAS[t.getDay()][0].toUpperCase() + DIAS[t.getDay()].slice(1)) + ", " + String(d).padStart(2, "0") + "/" + String(m).padStart(2, "0") }
 const quandoTxt = q => q.tipo === "agendado" ? nomeDia(q.dia) + ", " + api.FAIXAS[q.faixa].nome.toLowerCase() : "O quanto antes";
-const linhaEnd = e => e.rua + ", " + e.num + ", " + e.bairro;
+const localEnd = e => [e.local && e.local !== "Casa" ? e.local : "", e.compl].filter(Boolean).join(", ");
+const linhaEnd = e => e.rua + ", " + e.num + (e.compl ? ", " + e.compl : "") + ", " + e.bairro;
 const qtdItens = p => p.itens.reduce((a, i) => a + i.qtd, 0);
 const resumo = p => p.itens.map(i => i.qtd + "x " + i.nome).join(", ");
 const paga = p => api.PAGAMENTOS[p.pag.tipo];
@@ -20,6 +21,8 @@ const estrelas = n => '<span class="est" aria-label="' + n + ' de 5 estrelas">' 
 const ERROS = { FECHADO: "A distribuidora fechou agora. Escolha um horário para agendar.", PRECO: "Um preço mudou. Confira o total e envie de novo.", SUMIU: "Isso não está mais disponível.", MUITOS: "Você já tem 3 pedidos abertos. Espere um deles chegar.", NOME: "Escreva seu nome.", ZAP: "Escreva o WhatsApp com DDD.", ENDERECO: "Preencha rua, número e bairro.", VAZIO: "Sua sacola está vazia.", QTD: "Cada item vai até " + api.MAX_QTD + " unidades por pedido.", AGENDA: "Esse horário não está mais disponível. Escolha outro.", PAGAMENTO: "Escolha como vai pagar.", TROCO: "O troco precisa ser para um valor maior que o total.", TARDE: "O entregador já saiu com o seu pedido.", MUDOU: "Isso mudou em outra tela. Já atualizei aqui.", JA_PEGO: "Outro entregador já pegou esse pedido.", CODIGO: "Código errado. Confira com o cliente.", TRAVOU: "Muitas tentativas erradas. Use a opção sem código.", VALOR: "Confira o valor.", MENOR: "Com vasilhame novo não pode custar menos que a troca.", PRAZO: "O prazo vai de 10 a 180 minutos.", HORARIO: "O horário de fechar precisa ser depois do de abrir.", DADOS: "Confira os dados preenchidos.",
   CADASTRO: "Confirme seu número para continuar.", CELULAR: "Para SMS, use um celular com DDD.", EMAIL: "Confira o e-mail.", CODCAD: "Código errado. Confira a mensagem.", VENCEU: "Esse código venceu. Peça outro.", MUITASCOD: "Muitas tentativas. Peça outro código.", ABERTO: "Você tem pedido em andamento. Espere a entrega para apagar.",
   CUPOM: "Esse cupom não existe ou saiu do ar.", CUPOMFIM: "Esse cupom já venceu.", USADO: "Você já usou esse cupom.", SO1: "Esse cupom é só para o primeiro pedido.", SOGAS: "Esse desconto vale para gás. Coloque um botijão na sacola.", SOAGUA: "Esse desconto vale para água. Coloque um galão na sacola.", SEMSELO: "Ainda faltam selos para o prêmio.",
+  COMPL: "Coloque o complemento, como bloco e número.", CODIND: "Código de indicação não encontrado.", INDTARDE: "A indicação vale só antes do primeiro pedido.", SEMINDICA: "Você ainda não tem prêmio de indicação.", SOOUTROS: "Esse desconto não vale para gás e água.", VALORIND: "O valor vai de R$ 1 a R$ 50.",
+  TEXTO: "Escreva o título e a mensagem.", LIMITE: "Já foram 3 avisos hoje. Mais que isso, o cliente desliga.", NINGUEM: "Nenhum cliente aceitou receber promoções ainda.", PIN4: "A senha tem 4 números.", PINERRADO: "Senha errada.", PINTRAVA: "Muitas tentativas. Espere 5 minutos ou peça outra senha à loja.", COMENTREGA: "Ele tem entrega em andamento. Passe para outro antes.", NOMEPROD: "Escreva o nome do produto.", PRODREPETE: "Já existe um produto com esse nome.", MUITOSPROD: "São no máximo 30 produtos nesta demonstração.", UMPROD: "Deixe pelo menos um produto.",
   METODO: "Essa forma de pagamento não está disponível agora.", UMPAG: "Deixe pelo menos uma forma de pagamento ligada.", SEMITEM: "Escolha pelo menos um produto.", ZAPREPETE: "Já existe um cliente com esse número.",
   TITULO: "Escreva o título da promoção.", NOMECUPOM: "O código usa de 3 a 15 letras ou números, sem espaço.", REPETIDO: "Já existe uma promoção com esse código.", PCT: "O desconto em % vai até 50.", MINIMO: "O pedido mínimo precisa ser pelo menos o dobro do desconto.", VALIDADE: "A validade precisa ser de hoje em diante.", MUITASPROMOS: "São no máximo 12 promoções. Apague uma antiga.", META: "O cartão vai de 3 a 12 selos.", PREMIO: "O prêmio vai de R$ 1 a R$ 100." };
 const comDado = c => /^(ESGOTOU|MIN):/.test(c);
@@ -70,6 +73,34 @@ let som = null;
 function ligaSom() { try { const C = window.AudioContext || window.webkitAudioContext; if (!som && C) som = new C(); if (som && som.state === "suspended") som.resume().catch(() => {}) } catch (e) {} }
 document.addEventListener("pointerdown", ligaSom);
 function toca() { if (!som || som.state !== "running") return false; const t = som.currentTime; [[659, 0], [880, .15], [1047, .32]].forEach(([f, d]) => { const o = som.createOscillator(), g = som.createGain(); o.type = "triangle"; o.frequency.value = f; g.gain.setValueAtTime(.0001, t + d); g.gain.exponentialRampToValueAtTime(.25, t + d + .02); g.gain.exponentialRampToValueAtTime(.0001, t + d + .24); o.connect(g).connect(som.destination); o.start(t + d); o.stop(t + d + .27) }); return true }
+
+/* ---------- avisos: faixa no topo, som, sino com histórico e notificação do celular ---------- */
+const Avisos = (function () {
+  const ICO = { entrega: "bike", rota: "bike", perto: "navigation", entregue: "checkCircle", promo: "presente", premio: "presente", cancelado: "x", tirou: "x" }; let para = "", some, abre = () => {};
+  const est = () => guarda.ler("avisos:" + para, { visto: 0, lido: 0 }), grava = d => guarda.gravar("avisos:" + para, Object.assign(est(), d));
+  const pode = () => "Notification" in window ? Notification.permission : "nao";
+  function celular(a) { if (pode() !== "granted" || !document.hidden) return; const o = { body: a.txt, tag: a.id, icon: "icones/cliente-192.png" }; if (navigator.serviceWorker && /^https?:$/.test(location.protocol)) navigator.serviceWorker.ready.then(r => r.showNotification(a.tit, o)).catch(() => {}); else try { new Notification(a.tit, o) } catch (e) {} }
+  function mostra(a, n) {
+    let d = $("#aviso"); if (d) d.remove(); d = document.createElement("div"); d.id = "aviso"; d.setAttribute("role", "status");
+    d.innerHTML = '<button class="corpo"><span class="bol">' + ico(ICO[a.tipo] || "bell", 21) + '</span><span class="n"><b>' + esc(a.tit) + "</b><small>" + esc(a.txt) + (n > 1 ? " E mais " + (n - 1) + "." : "") + '</small></span></button><button class="fx" aria-label="Fechar aviso">' + ico("x", 19) + "</button>";
+    d.querySelector(".corpo").onclick = () => { d.remove(); abre(a) }; d.querySelector(".fx").onclick = () => d.remove(); document.body.appendChild(d); clearTimeout(some); some = setTimeout(() => d.remove(), 9000); toca(); if (navigator.vibrate) navigator.vibrate([150, 80, 150]);
+  }
+  /* chamada a cada repintura: mostra só o que ainda não foi mostrado neste aparelho */
+  function confere(quem, aoAbrir) {
+    para = quem; abre = aoAbrir; const l = api.avisos(para), e = est(), nv = l.filter(a => a.em > e.visto); if (nv.length) { grava({ visto: nv[0].em }); mostra(nv[0], nv.length); celular(nv[0]) }
+    const c = l.filter(a => a.em > e.lido).length, s = $("#sino i"); if (s) { s.hidden = !c; s.textContent = c > 9 ? "9+" : c }
+  }
+  const ha = t => { const m = Math.floor((Date.now() - t) / 6e4); return m < 1 ? "agora" : m < 60 ? "há " + m + " min" : t >= api.inicioDia(Date.now()) ? hora(t) : new Date(t).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) };
+  function lista() {
+    const l = api.avisos(para), p = pode(), d = $("#aviso"); if (d) d.remove();
+    abrir('<h2>Avisos</h2><div class="toggle caixa"><span class="n"><b>Avisos no celular</b><small>' + ({ granted: "Ligados neste aparelho", denied: "Bloqueados. Libere nas permissões do navegador", default: "Aparecem mesmo com outra tela aberta" }[p] || "Este navegador só avisa com o app na tela. No iPhone, coloque o app na tela inicial") + "</small></span>" + (p === "default" ? '<button class="mini" id="avLiga">Ligar</button>' : "") + "</div>" + (l.map(a => '<button class="linha toca" data-i="' + a.id + '"><span class="bol">' + ico(ICO[a.tipo] || "bell", 20) + '</span><span class="n"><b>' + esc(a.tit) + "</b><small>" + esc(a.txt) + '</small></span><span class="dir"><small>' + ha(a.em) + "</small></span></button>").join("") || '<p class="sub centro" style="padding:26px 0">Nenhum aviso por enquanto.</p>'), "Avisos");
+    if (l.length) grava({ lido: l[0].em }); const s = $("#sino i"); if (s) s.hidden = true;
+    if ($("#avLiga")) $("#avLiga").onclick = () => Promise.resolve(Notification.requestPermission()).then(r => { lista(); toast(r === "granted" ? "Avisos ligados." : "O navegador não liberou os avisos.") });
+    $$("#folha [data-i]").forEach(x => x.onclick = () => { const a = l.find(y => y.id === x.dataset.i); fechar(); abre(a) });
+  }
+  return { confere, lista };
+})();
+ACOES.avisos = () => Avisos.lista();
 
 /* ---------- barra líquida ---------- */
 let ABAS = [], bx = null, balvo = null, bid = 0, bl = 0;

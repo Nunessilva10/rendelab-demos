@@ -22,7 +22,7 @@ const Mapa = (function () {
     const t = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 18, attribution: "© colaboradores do OpenStreetMap" }); return { r, t };
   }
   function monta(el, p, loja) {
-    limpa(); const destino = api.lugar(p.end.bairro); let anda;
+    limpa(); const destino = api.lugar(p.end); let anda;
     /* aberto por dois cliques (file://) o OpenStreetMap recusa as imagens, então já usa o desenho */
     if (!falhou && typeof L !== "undefined" && /^https?:$/.test(location.protocol) && navigator.onLine) {
       const { r, t } = real(el, loja, destino); let erros = 0;
@@ -35,5 +35,5 @@ const Mapa = (function () {
     const passo = () => { if (!el.isConnected) return limpa(); anda(parte(p)); const [a, b] = frase(p); f.innerHTML = "<b>" + esc(a) + "</b><span>" + esc(b) + "</span>" };
     passo(); if (p.st === "rota") timer = setInterval(passo, 1000);
   }
-  return { monta, limpa };
+  return { monta, limpa, parte };
 })();

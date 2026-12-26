@@ -3,17 +3,17 @@
   let eu = Object.assign({ id: api.uuid(), nome: "", zap: "", ends: [], end: 0, sacola: [], cupom: "" }, guarda.ler("cliente", {}));
   const salva = () => guarda.gravar("cliente", eu); salva();
   const f = { tipo: "agora", dia: "", faixa: "", pag: "pix", troco: "", querTroco: false };
-  let P = api.publico(), meus = [], antes = {}, C = api.conta(eu.id);
+  let P = api.publico(), meus = [], C = api.conta(eu.id);
   const prod = id => P.produtos.find(p => p.id === id), preco = l => { const p = prod(l.pid); return l.modo === "novo" ? p.completo : p.preco };
   const nSac = () => eu.sacola.reduce((a, l) => a + l.qtd, 0), subtotal = () => api.reais(eu.sacola.reduce((a, l) => a + l.qtd * preco(l), 0)), cup = () => api.simular(eu.id, eu.sacola, eu.cupom), total = () => api.reais(subtotal() - cup().desc + P.loja.taxa);
-  const nomeCupom = c => c === api.SELOS ? "Prêmio do cartão do gás" : C.cupons.filter(p => p.cod === c).map(p => p.titulo)[0] || c;
+  const nomeCupom = c => c === api.SELOS ? "Prêmio do cartão do gás" : c === "INDICOU" ? "Prêmio por indicar" : c === "INDICADO" ? "Presente de quem indicou" : C.cupons.filter(p => p.cod === c).map(p => p.titulo)[0] || c;
   Clube.liga({ eu: () => eu, conta: () => C, salva, entrou: id => { eu.id = id; atualiza(); eu.nome = C.dados.nome; eu.zap = C.dados.zap; if (!eu.ends.length) C.ends.forEach(e => { if (!eu.ends.some(x => linhaEnd(x) === linhaEnd(e))) eu.ends.push(e) }); salva() } });
   const abertos = () => meus.filter(p => !["entregue", "cancelado"].includes(p.st)), end = () => eu.ends[eu.end] || eu.ends[0];
-  const fundo = p => p.cat === "agua" ? "agua" : "gas";
+  const fundo = p => p.cat;
   function atualiza() {
     P = api.publico(); C = api.conta(eu.id); meus = api.doCliente(eu.id); const n = eu.sacola.length;
     eu.sacola = eu.sacola.filter(l => prod(l.pid) && prod(l.pid).on && l.qtd > 0); if (eu.sacola.length !== n) salva();
-    meus.forEach(p => { if (antes[p.id] && antes[p.id] !== p.st) { toast({ separado: "Seu pedido já está com o entregador.", rota: "A moto saiu com o seu pedido!", entregue: "Pedido entregue. Conte como foi!", cancelado: "O pedido " + p.num + " foi cancelado.", novo: "Seu pedido voltou para a distribuidora." }[p.st]); if (navigator.vibrate) navigator.vibrate(120) } antes[p.id] = p.st });
+    Avisos.confere(eu.id, a => ir(["promo", "premio"].includes(a.tipo) ? "beneficios" : "pedidos"));
   }
 
   /* ---------- pedir ---------- */
@@ -106,9 +106,9 @@
   function pintaConta() {
     const c = C.dados, op = (a, ic, t, s, x) => '<button class="linha opc" data-a="' + a + '"' + (x || "") + '><span class="bol">' + ico(ic, 20) + '</span><span class="n"><b>' + t + "</b>" + (s ? "<small>" + s + "</small>" : "") + "</span>" + ico("chevronRight", 18) + "</button>";
     $("#conta").innerHTML = '<div class="card ola"><span class="n"><small>Olá' + (c ? "," : "!") + "</small><b>" + (c ? esc(c.nome) : "Entre para pedir mais rápido") + "</b></span>" + (c ? '<button class="mini" data-a="dados">Editar</button>' : '<button class="mini" data-a="entrar">Entrar</button>') + "</div>" +
-      '<div class="card lista">' + op("enderecos", "pin", "Endereços", eu.ends.length ? esc(linhaEnd(end())) : "Nenhum salvo") + op("ir", "presente", "Cupons e selos", C.dados && C.fidel.on ? Math.min(C.selos, C.fidel.meta) + " de " + C.fidel.meta + " selos" : "", ' data-v="beneficios"') + op("lembrete", "bell", "Lembrete do gás", c && c.lemb ? "Ligado" : "Desligado") +
+      '<div class="card lista">' + op("avisos", "bell", "Avisos", "") + (C.ind.on ? op("indique", "amigos", "Indique e ganhe " + quanto({ valor: C.ind.valor }), c && C.ind.premios ? "Você tem prêmio para usar" : "Seu amigo ganha também") : "") + op("enderecos", "pin", "Endereços", eu.ends.length ? esc(linhaEnd(end())) : "Nenhum salvo") + op("ir", "presente", "Cupons e selos", C.dados && C.fidel.on ? Math.min(C.selos, C.fidel.meta) + " de " + C.fidel.meta + " selos" : "", ' data-v="beneficios"') + op("lembrete", "flame", "Lembrete do gás", c && c.lemb ? "Ligado" : "Desligado") +
       '<div class="linha opc"><span class="bol">' + ico("cupom", 20) + '</span><span class="n"><b>Receber promoções</b></span><button class="sw' + (c && c.promo ? " on" : "") + '" role="switch" aria-checked="' + !!(c && c.promo) + '" aria-label="Receber promoções" data-a="querPromo"></button></div></div>' +
-      '<div class="card lista">' + op("zap", "whatsapp", "Falar com a distribuidora", "") + op("duvidas", "info", "Dúvidas", "") + (semInstalar() ? "" : op("instalar", "phone", "Colocar na tela inicial", "")) + (c ? op("sair", "sair", "Sair", "") : "") + "</div>";
+      '<div class="card lista">' + op("zap", "whatsapp", "Falar com a distribuidora", "") + op("duvidas", "recibo", "Dúvidas", "") + op("sobre", "info", "Sobre o app", "") + (semInstalar() ? "" : op("instalar", "phone", "Colocar na tela inicial", "")) + (c ? op("sair", "sair", "Sair", "") : "") + "</div>";
   }
   function enderecos() {
     if (!eu.ends.length) return novoEnd();
@@ -119,14 +119,49 @@
     const q = [["Posso pedir gás e água juntos?", "Pode. Vai tudo na mesma entrega" + (P.loja.taxa ? "." : ", sem taxa.")], ["Não tenho o vasilhame vazio. E agora?", "Ao escolher o produto, toque em Não tenho. Ele vai cheio, com vasilhame novo, e o preço já aparece na hora."], ["Como eu pago?", "Na entrega: " + Object.keys(P.loja.pagam).filter(k => P.loja.pagam[k]).map(k => api.PAGAMENTOS[k].toLowerCase().replace(" na entrega", "")).join(", ") + "." + (P.loja.pagam.dinheiro ? " Se precisar de troco, avise no pedido." : "")], ["Para que serve o código da entrega?", "É a sua segurança. Só passe os 4 números quando o entregador chegar com o pedido."], ["Posso cancelar?", "Pode, em Pedidos, enquanto o entregador não tiver saído."]];
     abrir("<h2>Dúvidas</h2>" + q.map(([a, b]) => "<details><summary>" + a + ico("chevronRight", 18) + '</summary><p class="sub">' + b + "</p></details>").join("") + '<button class="btn zap" data-a="zap">' + ico("whatsapp", 20) + "Falar com a distribuidora</button>", "Dúvidas");
   }
-  const zera = () => { eu = { id: api.uuid(), nome: "", zap: "", ends: [], end: 0, sacola: [], cupom: "" }; antes = {}; salva(); fechar(); pintaTudo(true) };
+  const zera = () => { eu = { id: api.uuid(), nome: "", zap: "", ends: [], end: 0, sacola: [], cupom: "" }; salva(); fechar(); pintaTudo(true) };
   function sair() { abrir('<h2>Sair da conta?</h2><p class="sub">Seus pedidos e selos ficam guardados. Entre com o mesmo número para ver de novo.</p><button class="btn" id="simS">Sair</button><button class="btn sec" data-a="fechar">Voltar</button>', "Sair"); $("#simS").onclick = zera }
+  const EXEMPLO = { Casa: "Ex.: casa 2, fundos", Apartamento: "Ex.: bloco B, apto 302", Condomínio: "Ex.: Cond. Sol, casa 14", Comércio: "Ex.: loja 3, Padaria Sol" };
   function novoEnd(b) {
-    const i = b && b.dataset.i !== undefined ? +b.dataset.i : -1, e = eu.ends[i] || { rotulo: eu.ends.some(x => x.rotulo === "Casa") ? "Trabalho" : "Casa", rua: "", num: "", bairro: "", ref: "" }; let rot = e.rotulo;
-    abrir("<h2>" + (i < 0 ? "Novo endereço" : "Editar endereço") + '</h2><div class="ops">' + ["Casa", "Trabalho", "Outro"].map(r => '<button type="button" class="op' + (r === rot ? " on" : "") + '" data-r="' + r + '">' + r + "</button>").join("") + '</div><form id="fe"><label for="rua">Rua</label><input id="rua" maxlength="80" autocomplete="address-line1" placeholder="Ex.: Rua do Coqueiral" value="' + esc(e.rua) + '"><div class="dupla"><div><label for="num">Número</label><input id="num" maxlength="12" placeholder="Ex.: 245" value="' + esc(e.num) + '"></div><div><label for="bai">Bairro</label><input id="bai" list="bairros" maxlength="40" placeholder="Ex.: Janga" value="' + esc(e.bairro) + '"><datalist id="bairros">' + Object.keys(api.BAIRROS).map(x => '<option value="' + x + '">').join("") + '</datalist></div></div><label for="ref">Ponto de referência (opcional)</label><input id="ref" maxlength="120" placeholder="Ex.: portão cinza, perto da padaria" value="' + esc(e.ref) + '"><button class="btn">Salvar endereço</button></form>' + (i >= 0 ? '<button class="lnk perigo" id="tiraEnd">Remover endereço</button>' : ""), "Endereço");
-    $$("#folha [data-r]").forEach(x => x.onclick = () => { rot = x.dataset.r; $$("#folha [data-r]").forEach(y => y.classList.toggle("on", y === x)) });
-    $("#fe").onsubmit = ev => { ev.preventDefault(); const n = tenta(() => api.endereco({ rotulo: rot, rua: $("#rua").value, num: $("#num").value, bairro: $("#bai").value, ref: $("#ref").value })); if (!n) return; if (i < 0) { eu.ends.push(n); eu.end = eu.ends.length - 1 } else eu.ends[i] = n; salva(); fechar(); pintaTudo(true); toast("Endereço salvo.") };
+    const i = b && b.dataset && b.dataset.i !== undefined ? +b.dataset.i : -1, e = eu.ends[i] || { rotulo: eu.ends.some(x => x.rotulo === "Casa") ? "Trabalho" : "Casa", rua: "", num: "", bairro: "", ref: "" }; let rot = e.rotulo, local = e.local || "Casa", coord = e.coord || null, mapa = null;
+    const grupo = (g, l) => '<div class="ops" data-g="' + g + '">' + l.map(r => '<button type="button" class="op" data-v="' + r + '">' + r + "</button>").join("") + "</div>";
+    abrir("<h2>" + (i < 0 ? "Novo endereço" : "Editar endereço") + '</h2><button type="button" class="geo" id="geo"><span class="bol">' + ico("navigation", 20) + '</span><span class="n"><b>Usar minha localização</b><small id="geoT">' + (coord ? "Ponto marcado no mapa" : "Preenche rua e bairro para você") + '</small></span></button><div id="geoM" hidden></div><form id="fe" novalidate><label for="rua">Rua</label><input id="rua" maxlength="80" autocomplete="address-line1" placeholder="Ex.: Rua do Coqueiral" value="' + esc(e.rua) + '"><div class="dupla"><div><label for="num">Número</label><input id="num" maxlength="12" placeholder="Ex.: 245" value="' + esc(e.num) + '"></div><div><label for="bai">Bairro</label><input id="bai" list="bairros" maxlength="40" placeholder="Ex.: Janga" value="' + esc(e.bairro) + '"><datalist id="bairros">' + Object.keys(api.BAIRROS).map(x => '<option value="' + x + '">').join("") + '</datalist></div></div><p class="rotulo">Que lugar é esse?</p>' + grupo("local", api.LOCAIS) + '<label for="compl" id="lCompl">Complemento</label><input id="compl" maxlength="60" value="' + esc(e.compl || "") + '"><label for="ref">Ponto de referência (opcional)</label><input id="ref" maxlength="120" placeholder="Ex.: portão cinza, perto da padaria" value="' + esc(e.ref) + '"><p class="rotulo">Salvar como</p>' + grupo("rot", ["Casa", "Trabalho", "Outro"]) + '<button class="btn">Salvar endereço</button></form>' + (i >= 0 ? '<button class="lnk perigo" id="tiraEnd">Remover endereço</button>' : ""), "Endereço");
+    const marca = () => { $$("#fe [data-g] .op").forEach(x => { const on = x.dataset.v === (x.parentNode.dataset.g === "rot" ? rot : local); x.classList.toggle("on", on); x.setAttribute("aria-pressed", on) }); $("#compl").placeholder = EXEMPLO[local]; $("#lCompl").textContent = "Complemento" + (["Casa", "Comércio"].includes(local) ? " (opcional)" : "") }; marca();
+    $$("#fe [data-g] .op").forEach(x => x.onclick = () => { if (x.parentNode.dataset.g === "rot") rot = x.dataset.v; else local = x.dataset.v; marca() });
+
+    /* localização: o ponto vem do celular; o nome da rua vem do OpenStreetMap */
+    const diz = t => { if ($("#geoT")) $("#geoT").textContent = t };
+    async function nomeia() {
+      diz("Procurando a rua...");
+      try {
+        const r = await fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&accept-language=pt-BR&lat=" + coord[0].toFixed(6) + "&lon=" + coord[1].toFixed(6), { referrerPolicy: "strict-origin-when-cross-origin" }), a = r.ok ? (await r.json()).address || {} : {}; if (!$("#rua")) return;
+        const rua = a.road || a.pedestrian || a.residential || "", bai = a.suburb || a.neighbourhood || a.quarter || a.city_district || ""; if (rua) $("#rua").value = rua.slice(0, 80); if (bai) $("#bai").value = bai.slice(0, 40); if (a.house_number) $("#num").value = String(a.house_number).slice(0, 12);
+        diz(rua ? "Confira a rua e coloque o número" : "Ponto marcado. Escreva o nome da rua"); if (!$("#num").value) $("#num").focus({ preventScroll: true });
+      } catch (x) { diz("Ponto marcado. Escreva o nome da rua") }
+    }
+    function mostraMapa() {
+      const m = $("#geoM"); if (!m || typeof L === "undefined" || !/^https?:$/.test(location.protocol)) return; m.hidden = false; if (mapa) { mapa.remove(); mapa = null } m.innerHTML = '<div class="folhas"></div><p>Arraste o pino se precisar ajustar</p>';
+      mapa = L.map(m.firstChild, { zoomControl: false, scrollWheelZoom: false }).setView(coord, 17); mapa.attributionControl.setPrefix(false); L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© colaboradores do OpenStreetMap" }).addTo(mapa);
+      const p = L.marker(coord, { draggable: true, icon: L.divIcon({ className: "", html: '<span class="pino solto casa">' + ico("home", 18) + "</span>", iconSize: [38, 38], iconAnchor: [19, 19] }) }).addTo(mapa); p.on("dragend", () => { const c = p.getLatLng(); coord = [c.lat, c.lng]; nomeia() });
+    }
+    $("#geo").onclick = () => {
+      if (!navigator.geolocation) return toast("Este navegador não mostra a localização."); diz("Procurando você..."); $("#geo").disabled = true;
+      navigator.geolocation.getCurrentPosition(p => { if (!$("#geo")) return; $("#geo").disabled = false; coord = [p.coords.latitude, p.coords.longitude]; mostraMapa(); nomeia(); if (p.coords.accuracy > 150) toast("A localização está aproximada. Ajuste o pino no mapa.") },
+        x => { if (!$("#geo")) return; $("#geo").disabled = false; diz("Preenche rua e bairro para você"); toast(x.code === 1 ? "Você não liberou a localização. Pode escrever o endereço." : "Não achei sua localização. Ligue o GPS ou escreva o endereço.") }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
+    };
+    $("#fe").onsubmit = ev => {
+      ev.preventDefault(); const rua = $("#rua").value; if (i >= 0 && coord === e.coord && (rua !== e.rua || $("#num").value !== e.num || $("#bai").value !== e.bairro)) coord = null;   // mudou a rua na mão: o ponto antigo não vale mais
+      const n = tenta(() => api.endereco({ rotulo: rot, rua, num: $("#num").value, bairro: $("#bai").value, ref: $("#ref").value, local, compl: $("#compl").value, coord })); if (!n) return; if (i < 0) { eu.ends.push(n); eu.end = eu.ends.length - 1 } else eu.ends[i] = n; salva(); fechar(); pintaTudo(true); toast("Endereço salvo.") };
     if ($("#tiraEnd")) $("#tiraEnd").onclick = () => { eu.ends.splice(i, 1); eu.end = 0; salva(); fechar(); pintaTudo(true) };
+  }
+  /* sobre o app: textos de exemplo, para revisar com um advogado antes do uso de verdade */
+  const TEXTOS = {
+    priv: ["Política de privacidade", [["O que guardamos", "Nome, celular, e-mail (se você quiser), endereços e pedidos."], ["Para que serve", "Entregar o pedido, juntar seus selos e, só se você deixar, avisar de promoções e do lembrete do gás."], ["Localização", "Só é usada quando você toca em Usar minha localização. O ponto vai para o OpenStreetMap descobrir o nome da rua e fica no endereço salvo."], ["Quem vê", "A distribuidora. O entregador vê endereço e telefone só durante a entrega."], ["Seus direitos", "Você pode ver, corrigir e apagar seus dados na aba Conta, a qualquer hora."]]],
+    termos: ["Termos de uso", [["Pedidos", "O prazo é uma estimativa e pode mudar com chuva, trânsito e movimento. Dá para cancelar até o entregador sair."], ["Preço e pagamento", "Vale o preço que aparece na hora do pedido. O pagamento é feito na entrega."], ["Vasilhame", "Na troca, o vazio precisa ser do mesmo tipo e estar em bom estado."], ["Cupons e selos", "Cada cupom vale uma vez por cliente e não junta com outro no mesmo pedido. Selos e prêmios não viram dinheiro."], ["Indicação", "O prêmio sai quando o primeiro pedido do amigo é entregue. Vale um prêmio por pedido."]]]
+  };
+  function sobre() {
+    abrir('<div class="centro"><img class="marca-s" src="icones/cliente.svg" alt=""><h2>' + esc(P.loja.nome) + '</h2><p class="sub">Versão 5, demonstração. Feito pela Rendelab.</p></div><button class="linha toca" data-t="priv"><span class="bol">' + ico("escudo", 20) + '</span><span class="n"><b>Política de privacidade</b></span>' + ico("chevronRight", 18) + '</button><button class="linha toca" data-t="termos"><span class="bol">' + ico("recibo", 20) + '</span><span class="n"><b>Termos de uso</b></span>' + ico("chevronRight", 18) + "</button>", "Sobre");
+    $$("#folha [data-t]").forEach(x => x.onclick = () => { const [t, l] = TEXTOS[x.dataset.t]; abrir("<h2>" + t + "</h2>" + l.map(([a, c]) => '<h3 class="tx">' + a + '</h3><p class="sub">' + c + "</p>").join("") + '<p class="aviso">Texto de exemplo. O definitivo entra com os dados da distribuidora.</p><button class="btn sec" id="voltaS">Voltar</button>', t); $("#voltaS").onclick = sobre });
   }
   function zap() {
     const p = abertos()[0], m = p ? "Olá! Quero falar sobre o pedido " + p.num + "." : "Olá! Quero tirar uma dúvida sobre gás e água.", n = api.soNum(P.loja.whats);
@@ -135,7 +170,7 @@
   }
   function lojaInfo() { abrir("<h2>" + esc(P.loja.nome) + '</h2><p class="sub">' + esc(P.loja.endereco) + '</p><h3>Horário</h3><div class="hor">' + P.loja.horario.map(h => "<p><span>" + esc(h.nome) + "</span><b>" + (h.on ? h.abre + " às " + h.fecha : "Fechado") + "</b></p>").join("") + '</div><button class="btn zap" data-a="zap">' + ico("whatsapp", 20) + "Chamar no WhatsApp</button>", "Sobre a loja") }
 
-  Object.assign(ACOES, { ficha, enviar, denovo, avalia, novoEnd, zap, lojaInfo, enderecos, duvidas, sair, tiraCupom: () => { eu.cupom = ""; salva(); pintaTudo(true) },
+  Object.assign(ACOES, { ficha, enviar, denovo, avalia, novoEnd, zap, lojaInfo, enderecos, duvidas, sobre, sair, tiraCupom: () => { eu.cupom = ""; salva(); pintaTudo(true) },
     qtd: b => { const l = eu.sacola[+b.dataset.i]; if (!l) return; l.qtd = Math.min(api.MAX_QTD, l.qtd + +b.dataset.d); if (l.qtd < 1) eu.sacola.splice(+b.dataset.i, 1); salva(); pintaTudo(true) },
     campo: b => { const g = b.dataset.g; f[g] = g === "querTroco" ? !!b.dataset.v : b.dataset.v; pintaTudo(true) }, usaEnd: b => { eu.end = +b.dataset.i; salva(); pintaTudo(true) },
     cancela: b => { const id = b.dataset.id; abrir('<h2>Cancelar o pedido?</h2><p class="sub">A distribuidora é avisada na hora.</p><button class="btn perigo" id="simc">Sim, cancelar</button><button class="btn sec" data-a="fechar">Voltar</button>', "Cancelar"); $("#simc").onclick = () => { fechar(); tenta(() => api.cancelarCliente(eu.id, id)) } },
@@ -146,11 +181,15 @@
   });
   addEventListener("storage", e => { if (e.key === null || (e.key === "gasagua:v2:cliente" && !e.newValue)) location.reload() });   // recomeçou a demonstração
 
+  /* link de indicação: ?ind=CODIGO */
+  const ind = new URLSearchParams(location.search).get("ind"); if (ind && /^[A-Za-z0-9]{4,12}$/.test(ind)) { if (!C.dados) guarda.gravar("ind", ind.toUpperCase()); history.replaceState(null, "", location.pathname) }
+
   /* abertura: a logo se monta e pousa no lugar dela no cabeçalho; tocar pula */
   const ab = $("#abertura"); $("#abNome").textContent = P.loja.nome; ab.onclick = () => ab.remove(); ab.addEventListener("animationend", e => { if (e.target === ab) ab.remove() });
 
   comeca("pedir", () => { atualiza(); $("#rodape").hidden = tela !== "sacola"; ({ pedir: pintaPedir, sacola: pintaSacola, pedidos: pintaPedidos, beneficios: Clube.pinta, conta: pintaConta })[tela](); pintaVerSacola() },
     [{ id: "pedir", nome: "Pedir", ico: "recibo" }, { id: "pedidos", nome: "Pedidos", ico: "history", conta: () => abertos().length }, { id: "beneficios", nome: "Benefícios", ico: "presente", conta: () => C.fidel.on && C.selos >= C.fidel.meta ? 1 : 0 }, { id: "conta", nome: "Conta", ico: "user" }]);
+  setInterval(() => meus.forEach(p => { if (p.st === "rota" && !p.perto && Mapa.parte(p) >= .8) tenta(() => api.chegando(eu.id, p.id)) }), 2000);   // demonstração: posição simulada
   convidaInstalar(() => tela === "pedir" && !nSac() && !abertos().length && !$("#abertura"));
   setInterval(() => { const a = api.publico().aberta; if (a !== P.aberta) pintaTudo() }, 30000);
   const alvo = $(".cabeca .logo").getBoundingClientRect(); if (alvo.width) { ab.style.setProperty("--x", alvo.left + alvo.width / 2 + "px"); ab.style.setProperty("--y", alvo.top + alvo.height / 2 + "px"); const l = $(".ab-logo"); if (l) { ab.style.setProperty("--dx", alvo.left + alvo.width / 2 - innerWidth / 2 + "px"); ab.style.setProperty("--dy", alvo.top + alvo.height / 2 - l.offsetTop - l.offsetHeight / 2 + "px") } }

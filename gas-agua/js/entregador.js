@@ -1,7 +1,8 @@
 /* App do entregador: uma entrega por vez, botão grande, tudo que precisa levar e trazer */
 (function () {
-  let id = guarda.ler("entregador", ""), D = null, antes = null;
-  const mapaUrl = p => "https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=" + encodeURIComponent(p.end.rua + ", " + p.end.num + ", " + p.end.bairro + ", Paulista, PE");
+  let id = guarda.ler("entregador", ""), vs = guarda.ler("entregadorV", 0), D = null;
+  const sai = () => { id = ""; guarda.gravar("entregador", ""); const a = $("#aviso"); if (a) a.remove() };
+  const mapaUrl = p => "https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=" + encodeURIComponent(p.end.coord ? p.end.coord.join(",") : p.end.rua + ", " + p.end.num + ", " + p.end.bairro + ", Paulista, PE");
   const vazios = l => l.reduce((a, p) => a + p.itens.reduce((s, i) => s + (i.modo === "troca" ? i.qtd : 0), 0), 0);
   const plural = (n, a, b) => n + " " + (n === 1 ? a : b);
   function itens(p) { return '<ul class="carga">' + p.itens.map(i => '<li><b>' + i.qtd + "</b><span>" + esc(i.nome) + "<small>" + ({ troca: "Trazer " + plural(i.qtd, "vazio", "vazios"), novo: "Vasilhame novo, não tem volta", fardo: "Fardo fechado" })[i.modo] + '</small></span><i class="' + i.modo + '">' + ({ troca: "Troca", novo: "Novo", fardo: "Fardo" })[i.modo] + "</i></li>").join("") + "</ul>" }
@@ -9,9 +10,9 @@
 
   function cartao(p) {
     const rua = p.st === "rota";
-    return '<div class="card entrega' + (rua ? " narua" : "") + '"><div class="topo"><span>Pedido ' + p.num + '</span><span class="st ' + p.st + '">' + (rua ? "Na rua" : "Pronto para sair") + '</span></div><h3 class="dest">' + esc(p.end.rua) + ", " + esc(p.end.num) + '</h3><p class="sub">' + esc(p.end.bairro) + (p.end.ref ? ". " + esc(p.end.ref) : "") + "</p>" + (p.quando.tipo === "agendado" ? '<p class="alerta">' + ico("calendar", 17) + "Agendado: " + quandoTxt(p.quando) + "</p>" : "") +
+    return '<div class="card entrega' + (rua ? " narua" : "") + '"><div class="topo"><span>Pedido ' + p.num + '</span><span class="st ' + p.st + '">' + (rua ? "Na rua" : "Pronto para sair") + '</span></div><h3 class="dest">' + esc(p.end.rua) + ", " + esc(p.end.num) + '</h3><p class="sub">' + (localEnd(p.end) ? "<b>" + esc(localEnd(p.end)) + "</b>, " : "") + esc(p.end.bairro) + (p.end.ref ? ". " + esc(p.end.ref) : "") + "</p>" + (p.quando.tipo === "agendado" ? '<p class="alerta">' + ico("calendar", 17) + "Agendado: " + quandoTxt(p.quando) + "</p>" : "") +
       '<div class="atalhos"><a class="btn sec" href="' + esc(mapaUrl(p)) + '" target="_blank" rel="noopener noreferrer">' + ico("navigation", 19) + 'Ver rota</a><button class="btn sec" data-a="falar" data-id="' + p.id + '">' + ico("whatsapp", 19) + esc(p.nome.split(" ")[0]) + "</button></div>" + itens(p) + cobra(p) +
-      (rua ? '<button class="btn ok grande" data-a="entreguei" data-id="' + p.id + '">' + ico("check", 24) + 'Entreguei</button><button class="lnk" data-a="naoDeu" data-id="' + p.id + '">Não consegui entregar</button>' : '<button class="btn grande" data-a="sair" data-id="' + p.id + '">' + ico("bike", 24) + "Saí para entrega</button>") + "</div>";
+      (rua && !p.perto ? '<button class="btn sec" data-a="chegando" data-id="' + p.id + '">' + ico("bell", 19) + "Avisar que estou chegando</button>" : "") + (rua ? '<button class="btn ok grande" data-a="entreguei" data-id="' + p.id + '">' + ico("check", 24) + 'Entreguei</button><button class="lnk" data-a="naoDeu" data-id="' + p.id + '">Não consegui entregar</button>' : '<button class="btn grande" data-a="sair" data-id="' + p.id + '">' + ico("bike", 24) + "Saí para entrega</button>") + "</div>";
   }
   function pintaEntregas() {
     const rua = D.meus.filter(p => p.st === "rota").sort((a, b) => a.saiu - b.saiu), fila = D.meus.filter(p => p.st === "separado").sort((a, b) => a.criado - b.criado), carga = {};
@@ -42,15 +43,21 @@
   function motivos(t, s, l, f) { abrir("<h2>" + t + '</h2><p class="sub">' + s + '</p><div class="escolhas">' + l.map((m, i) => '<button class="escolha" data-i="' + i + '"><span><b>' + m + "</b></span>" + ico("chevronRight", 18) + "</button>").join("") + '</div><button class="btn sec" data-a="fechar">Voltar</button>', t); $$("#folha [data-i]").forEach(x => x.onclick = () => { if (f(l[+x.dataset.i])) fechar() }) }
 
   Object.assign(ACOES, { entreguei,
-    entra: b => { id = b.dataset.id; guarda.gravar("entregador", id); antes = null; mostra("entregas") }, troca: () => { id = ""; guarda.gravar("entregador", ""); antes = null; pintaTudo(true) },
+    chegando: b => tenta(() => api.chegando(id, b.dataset.id), "Cliente avisado."),
+    entra: b => {
+      const e = api.listaEntregadores().find(x => x.id === b.dataset.id); if (!e) return pintaTudo(true);
+      abrir('<div class="centro"><h2>Oi, ' + esc(e.nome.split(" ")[0]) + '!</h2><p class="sub">Digite sua senha de 4 números.</p></div><form id="fp4"><label class="so" for="p4">Senha</label><input id="p4" class="codigo oculto" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="••••"><button class="btn">Entrar</button></form><p class="aviso centro">' + (/^e[123]$/.test(e.id) && e.vs === 1 ? "Demonstração: a senha dos três entregadores de exemplo é 1234." : "Esqueceu? Peça para a loja trocar no painel.") + "</p>", "Senha do entregador");
+      const vai = () => { if (tenta(() => api.entrar(e.id, $("#p4").value)) === false) { const i = $("#p4"); if (i) { i.value = ""; i.focus() } return } id = e.id; vs = e.vs; guarda.gravar("entregador", id); guarda.gravar("entregadorV", vs); fechar(); mostra("entregas") };
+      $("#p4").oninput = x => { x.target.value = api.soNum(x.target.value).slice(0, 4); if (x.target.value.length === 4) vai() }; $("#fp4").onsubmit = x => { x.preventDefault(); vai() }; $("#p4").focus();
+    }, troca: () => { abrir('<h2>Sair do turno?</h2><p class="sub">Para voltar, é só digitar a senha.</p><button class="btn" id="simT">Sair</button><button class="btn sec" data-a="fechar">Voltar</button>', "Sair"); $("#simT").onclick = () => { fechar(); sai(); pintaTudo(true) } },
     pegar: b => tenta(() => api.pegar(id, b.dataset.id), "Entrega na sua fila."), sair: b => tenta(() => api.sair(id, b.dataset.id), "Boa entrega! O cliente já vê a moto a caminho."),
     naoDeu: b => { const p = b.dataset.id; motivos("O que aconteceu?", "O pedido volta para a loja decidir.", ["Ninguém em casa", "Endereço não encontrado", "Cliente desistiu"], m => tenta(() => api.naoEntregou(id, p, m), "Pedido devolvido para a loja.")) },
     falar: b => { const p = D.meus.find(x => x.id === b.dataset.id); if (!p) return; const m = "Olá, " + p.nome.split(" ")[0] + "! Sou o entregador do seu pedido " + p.num + ". Já estou chegando."; abrir('<h2>Falar com ' + esc(p.nome.split(" ")[0]) + '</h2><p class="sub">' + esc(telBonito(p.zap)) + '</p><div class="balao">' + esc(m) + '</div><p class="aviso">Demonstração: na versão de verdade o botão abre o WhatsApp com essa mensagem pronta.</p><button class="btn" data-a="fechar">Entendi</button>', "Falar com o cliente") } });
 
   comeca("entregas", () => {
-    const l = api.listaEntregadores(); if (!l.some(e => e.id === id)) id = ""; document.body.classList.toggle("fora", !id);
-    if (!id) { $("#entrada").innerHTML = '<img class="marca" src="icones/entregador.svg" alt=""><h1>Quem vai rodar hoje?</h1><div class="escolhas">' + l.map(e => '<button class="escolha" data-a="entra" data-id="' + esc(e.id) + '"><span class="bol">' + esc(e.nome[0]) + "</span><span><b>" + esc(e.nome) + "</b><small>" + esc(e.veiculo) + "</small></span>" + ico("chevronRight", 18) + "</button>").join("") + '</div><p class="leg">Na versão de verdade cada entregador entra com a própria senha.</p>'; return }
-    D = api.doEntregador(id); const ids = D.meus.map(p => p.id); if (antes && ids.some(x => !antes.includes(x))) { toca(); if (navigator.vibrate) navigator.vibrate([150, 80, 150]) } antes = ids;
+    const l = api.listaEntregadores(); if (id && !l.some(e => e.id === id && e.vs === vs)) sai(); document.body.classList.toggle("fora", !id);
+    if (!id) { $("#entrada").innerHTML = '<img class="marca" src="icones/entregador.svg" alt=""><h1>Quem vai rodar hoje?</h1><div class="escolhas">' + l.map(e => '<button class="escolha" data-a="entra" data-id="' + esc(e.id) + '"><span class="bol">' + esc(e.nome[0]) + "</span><span><b>" + esc(e.nome) + "</b><small>" + esc(e.veiculo) + "</small></span>" + ico("chevronRight", 18) + "</button>").join("") + '</div><p class="leg">Cada um entra com a própria senha. Quem cadastra é a loja, no painel.</p>'; return }
+    D = api.doEntregador(id); Avisos.confere("ent:" + id, () => ir("entregas"));
     $("#ola").textContent = "Oi, " + D.eu.nome.split(" ")[0] + "!"; $("#resumo").textContent = D.meus.length ? plural(D.meus.length, "entrega na fila", "entregas na fila") : "Fila limpa por enquanto"; $("#ini").textContent = D.eu.nome[0];
     ({ entregas: pintaEntregas, feitas: pintaFeitas, acerto: pintaAcerto })[tela]();
   }, [{ id: "entregas", nome: "Entregas", ico: "bike", conta: () => id && D ? D.meus.length : 0 }, { id: "feitas", nome: "Feitas", ico: "checkCircle" }, { id: "acerto", nome: "Acerto", ico: "cash" }]);

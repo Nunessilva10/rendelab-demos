@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://tile.openstreetmap.org; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://tile.openstreetmap.org; font-src 'self'; connect-src 'self' https://nominatim.openstreetmap.org; manifest-src 'self'; worker-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Gás &amp; Água · Pedir</title>
 <meta name="robots" content="noindex, nofollow">
@@ -17,7 +17,7 @@
 <body class="cli">
 <div id="abertura" aria-hidden="true"><div class="ab-logo"><i class="ab-onda"></i><i class="ab-onda dois"></i><svg viewBox="0 0 128 128" fill="none"><g transform="translate(9.6 10) scale(.83)"><g class="ab-fogo"><path d="M52 26C52 26 28 50.5 28 71C28 84.8 39 96 52.8 96C62.5 96 71 90.4 75 82.2C66.8 83.2 59.500 76.800 59.500 68C59.500 58.600 66 51.200 68.500 46.800C64.800 39 58.200 31.800 52 26Z" fill="#FF7A33"/><path class="ab-miolo" d="M49.500 58C49.500 58 39 67.500 39 76.200C39 82.100 43.700 86.800 49.500 86.800C55.300 86.800 60 82.100 60 76.200C60 67.500 49.500 58 49.500 58Z" fill="#FFC562"/></g><g class="ab-gota"><path d="M84 38C84 38 66 58.200 66 72.500C66 82.700 74.100 91 84 91C93.900 91 102 82.700 102 72.500C102 58.200 84 38 84 38Z" fill="#7FC0FF"/><path d="M77.500 72.500C77.500 76.600 80.400 80.100 84.200 80.800" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/></g></g></svg></div><p id="abNome">Gás &amp; Água do Bairro</p></div>
 <div class="demo">Demonstração da Rendelab <a href="index.html">Menu</a></div>
-<div class="cabeca"><div id="cena"><img src="img/capa.jpg" alt=""></div>
+<div class="cabeca"><button class="bol sino" id="sino" data-a="avisos" aria-label="Avisos"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8.500-3 8.500h18S18 15 18 8"/><path d="M13.700 20a2 2 0 0 1-3.400 0"/></svg><i hidden></i></button><div id="cena"><img src="img/capa.jpg" alt=""></div>
 <header><img class="logo" src="icones/cliente.svg" alt=""><div><h1 id="nomeLoja"></h1><button class="status" data-a="lojaInfo"><i class="dot" id="dot"></i><span id="aberto"></span><span class="so">Ver endereço e horário</span></button></div></header></div>
 <main>
 <section class="tela" id="t-pedir"><div class="wrap" id="pedir"></div></section>

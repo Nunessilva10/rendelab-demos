@@ -1,7 +1,7 @@
 /* Cadastro por código, promoções, cartão de selos e lembrete do gás (v4, 25/12/2026) */
 const Clube = (function () {
   let X = null;   // { eu, conta, salva, entrou } vindos do cliente.js
-  const PAL = { gas: "no gás", agua: "na água" }, dataBR = d => d.split("-").reverse().slice(0, 2).join("/");
+  const PAL = { gas: "no gás", agua: "na água", outros: "em outros produtos" }, dataBR = d => d.split("-").reverse().slice(0, 2).join("/");
   const regras = p => [p.so1 ? "Só no primeiro pedido" : "Uma vez por cliente", p.min ? "Pedido a partir de " + fmt(p.min) + (p.cat ? " " + PAL[p.cat] : "") : p.cat ? "Vale " + PAL[p.cat] : "", "Até " + dataBR(p.ate)].filter(Boolean);
 
   /* ---------- cadastro: dados, código, novidades ---------- */
@@ -25,16 +25,16 @@ const Clube = (function () {
     }
     function tres() {
       let quer = false; const c = X.conta().dados;
-      abrir('<div class="centro"><div class="okk">' + ico("check", 38) + "</div><h2>Tudo certo, " + esc(c.nome.split(" ")[0]) + '!</h2><p class="sub">Quer saber primeiro das promoções?</p></div><form id="fn" novalidate><div class="toggle caixa"><span class="n"><b>Receber promoções</b><small>Dá para desligar quando quiser, na Conta</small></span><button type="button" class="sw" role="switch" aria-checked="false" aria-label="Receber promoções" id="cQuer"></button></div><label for="cM2">E-mail (opcional)</label><input id="cM2" type="email" inputmode="email" autocomplete="email" maxlength="80" placeholder="voce@exemplo.com" value="' + esc(c.email) + '"><button class="btn">Continuar</button></form>', "Cadastro pronto");
+      abrir('<div class="centro"><div class="okk">' + ico("check", 38) + "</div><h2>Tudo certo, " + esc(c.nome.split(" ")[0]) + '!</h2><p class="sub">Quer saber primeiro das promoções?</p></div><form id="fn" novalidate><div class="toggle caixa"><span class="n"><b>Receber promoções</b><small>Dá para desligar quando quiser, na Conta</small></span><button type="button" class="sw" role="switch" aria-checked="false" aria-label="Receber promoções" id="cQuer"></button></div><label for="cM2">E-mail (opcional)</label><input id="cM2" type="email" inputmode="email" autocomplete="email" maxlength="80" placeholder="voce@exemplo.com" value="' + esc(c.email) + '">' + (X.conta().ind.on ? '<label for="cInd">Alguém indicou? Código (opcional)</label><input id="cInd" class="maius" maxlength="12" autocapitalize="characters" autocomplete="off" placeholder="Ex.: MARIA1234" value="' + esc(guarda.ler("ind", "")) + '">' : "") + '<button class="btn">Continuar</button></form>', "Cadastro pronto");
       $("#cQuer").onclick = e => { quer = !quer; e.currentTarget.classList.toggle("on", quer); e.currentTarget.setAttribute("aria-checked", quer) };
-      $("#fn").onsubmit = e => { e.preventDefault(); if (tenta(() => api.perfil(X.eu().id, { promo: quer, email: $("#cM2").value }))) fim("Cadastro pronto.") };
+      $("#fn").onsubmit = e => { e.preventDefault(); if (tenta(() => api.perfil(X.eu().id, { promo: quer, email: $("#cM2").value, ind: $("#cInd") ? $("#cInd").value.trim() : "" }))) { guarda.gravar("ind", ""); fim("Cadastro pronto.") } };
     }
     function fim(t) { fechar(); pintaTudo(true); toast(t); if (depois) depois() }
     um();
   }
 
   /* ---------- faixa de promoções da tela inicial ---------- */
-  const FOTO = { gas: "img/p13.jpg", agua: "img/agua-20l.jpg", "": "img/p13.jpg" };
+  const FOTO = { gas: "img/p13.jpg", agua: "img/agua-20l.jpg", outros: "img/sem-foto.svg", "": "img/p13.jpg" };
   function faixa() {
     const l = X.conta().cupons.filter(p => !p.usado); if (!l.length) return "";
     return '<div class="promos" id="promos" role="group" aria-label="Promoções">' + l.map(p => '<button class="promo ' + (p.cat || "geral") + '" data-a="cupom" data-id="' + esc(p.id) + '"><span><b>' + esc(p.titulo) + "</b><small>" + (p.min ? "A partir de " + fmt(p.min) : "Até " + dataBR(p.ate)) + '</small><em>Usar cupom</em></span><i><img src="' + FOTO[p.cat] + '" alt=""></i></button>').join("") + "</div>" + (l.length > 1 ? '<div class="bolinhas" id="bolinhas" aria-hidden="true">' + l.map((p, i) => '<i class="' + (i ? "" : "on") + '"></i>').join("") + "</div>" : "");
@@ -57,7 +57,7 @@ const Clube = (function () {
     const C = X.conta(), F = C.fidel, n = Math.min(C.selos, F.meta), tem = C.selos >= F.meta;
     $("#beneficios").innerHTML = (C.dados ? "" : '<div class="card entrar"><span class="n"><b>Entre para juntar selos</b><small>Leva menos de um minuto</small></span><button class="mini" data-a="entrar">Entrar</button></div>') +
       (F.on ? '<div class="card selos"><div class="topo"><h3>Cartão do gás</h3><span>' + n + " de " + F.meta + '</span></div><div class="carimbos">' + Array.from({ length: F.meta }, (_, i) => '<i class="' + (i < n ? "on" : "") + '">' + ico(i === F.meta - 1 ? "presente" : "flame", 21) + "</i>").join("") + "</div><p>" + (tem ? "Você ganhou " + fmt(F.premio) + " de desconto!" : "Cada botijão entregue vale um selo. Complete e ganhe " + fmt(F.premio) + " de desconto no gás.") + "</p>" + (tem ? '<button class="btn" data-a="usarSelos">Usar meu prêmio</button>' : "") + "</div>" : "") +
-      '<h2>Cupons</h2>' + (C.cupons.length ? C.cupons.map(p => '<button class="card cup' + (p.usado ? " usado" : "") + '" data-a="cupom" data-id="' + esc(p.id) + '"><span class="valor ' + (p.cat || "geral") + '">' + quanto(p) + '</span><span class="n"><b>' + esc(p.titulo) + "</b><small>" + (p.usado ? "Já usado" : regras(p).slice(1).join(" · ")) + "</small></span>" + ico("chevronRight", 18) + "</button>").join("") : '<p class="nada">Nenhum cupom agora. Volte em breve.</p>') +
+      (C.ind.on ? '<div class="card indica"><div class="topo"><h3>Indique e ganhe</h3>' + (C.ind.amigos ? "<span>" + C.ind.amigos + (C.ind.amigos === 1 ? " amigo" : " amigos") + "</span>" : "") + "</div><p>" + (C.ind.indicado ? "Você foi indicado! São " + fmt(C.ind.valor) + " no primeiro pedido." : C.ind.premios ? "Você tem " + C.ind.premios + (C.ind.premios === 1 ? " prêmio" : " prêmios") + " de " + fmt(C.ind.valor) + ". Use um por pedido." : "Seu amigo ganha " + fmt(C.ind.valor) + " no primeiro pedido. Quando ele receber, você ganha também.") + "</p>" + (C.ind.indicado || C.ind.premios ? '<button class="btn" data-a="usarInd" data-v="' + (C.ind.indicado ? "INDICADO" : "INDICOU") + '">Usar ' + fmt(C.ind.valor) + "</button>" : "") + '<button class="btn sec" data-a="indique">' + ico("amigos", 19) + "Convidar amigo</button></div>" : "") + '<h2>Cupons</h2>' + (C.cupons.length ? C.cupons.map(p => '<button class="card cup' + (p.usado ? " usado" : "") + '" data-a="cupom" data-id="' + esc(p.id) + '"><span class="valor ' + (p.cat || "geral") + '">' + quanto(p) + '</span><span class="n"><b>' + esc(p.titulo) + "</b><small>" + (p.usado ? "Já usado" : regras(p).slice(1).join(" · ")) + "</small></span>" + ico("chevronRight", 18) + "</button>").join("") : '<p class="nada">Nenhum cupom agora. Volte em breve.</p>') +
       '<h2>Lembrete do gás</h2><div class="card toggle"><span class="bol">' + ico("bell", 20) + '</span><span class="n"><b>' + (C.dados && C.dados.lemb ? prazoTxt(C.faltam) : "Não fique sem gás") + "</b><small>" + (C.dados && C.dados.lemb ? "Conta de " + C.dados.lemb.dias + " dias por botijão" : "A gente avisa antes de acabar") + '</small></span><button class="mini sec" data-a="lembrete">' + (C.dados && C.dados.lemb ? "Mudar" : "Ligar") + "</button></div>";
   }
   function lembrete() {
@@ -71,7 +71,14 @@ const Clube = (function () {
     $("#lOk").onclick = () => { const d = new Date(hoje); grava(dias, ha === null ? L.base : new Date(d.getFullYear(), d.getMonth(), d.getDate() - ha).getTime(), "Lembrete ligado.") };
     if ($("#lNao")) $("#lNao").onclick = () => grava(0, 0, "Lembrete desligado.");
   }
-  const avisoGas = () => { const C = X.conta(); return C.faltam !== null && C.faltam <= 7 ? '<div class="sempre"><span class="bol">' + ico("flame", 21) + "</span><span><small>Seu gás</small><b>" + prazoTxt(C.faltam) + '</b></span><button class="mini" data-a="ficha" data-id="p13">Pedir gás</button></div>' : "" };
+  const avisoGas = () => { const C = X.conta(); return C.faltam !== null && C.faltam <= 7 ? '<div class="sempre"><span class="bol">' + ico("flame", 21) + "</span><span><small>Seu gás</small><b>" + prazoTxt(C.faltam) + '</b></span><button class="mini" data-a="ficha" data-id="' + esc((api.publico().produtos.find(p => p.cat === "gas" && p.on) || {}).id) + '">Pedir gás</button></div>' : "" };
+
+  function indique() {
+    const C = X.conta(); if (!C.dados) return cadastro(indique); const url = /^https?:$/.test(location.protocol) ? location.origin + location.pathname + "?ind=" + C.ind.cod : "", msg = "Peço meu gás e minha água por este app. Use meu código " + C.ind.cod + " no cadastro e ganhe " + fmt(C.ind.valor) + " no primeiro pedido." + (url ? " " + url : "");
+    abrir('<div class="centro"><h2>Ganhe ' + fmt(C.ind.valor) + ' por amigo</h2><p class="sub">Ele ganha ' + fmt(C.ind.valor) + ' no primeiro pedido. Quando a entrega chega, você ganha também.</p><button class="cupom-cod grande" id="iC" aria-label="Copiar código">' + esc(C.ind.cod) + ico("copiar", 20) + '</button></div><button class="btn zap" id="iZ">' + ico("whatsapp", 20) + "Convidar pelo WhatsApp</button>" + (navigator.share ? '<button class="btn sec" id="iS">Outras formas</button>' : "") + '<p class="aviso centro">Vale para quem ainda não pediu. Um prêmio por pedido.</p>', "Indique e ganhe");
+    $("#iC").onclick = () => (navigator.clipboard ? navigator.clipboard.writeText(C.ind.cod) : Promise.reject()).then(() => toast("Código copiado."), () => toast("Seu código é " + C.ind.cod));
+    $("#iZ").onclick = () => window.open("https://wa.me/?text=" + encodeURIComponent(msg), "_blank", "noopener"); if ($("#iS")) $("#iS").onclick = () => navigator.share({ text: msg }).catch(() => {});
+  }
 
   /* ---------- meus dados ---------- */
   function dados() {
@@ -80,6 +87,6 @@ const Clube = (function () {
     $("#dZ").onclick = () => cadastro(); $("#fd").onsubmit = e => { e.preventDefault(); if (tenta(() => api.perfil(X.eu().id, { nome: $("#dN").value, email: $("#dE").value }), "Dados salvos.")) fechar() };
   }
 
-  Object.assign(ACOES, { entrar: () => cadastro(), cupom, lembrete, dados, usarSelos: () => usar(api.SELOS), querPromo: () => { const c = X.conta().dados; if (!c) return cadastro(); tenta(() => api.perfil(X.eu().id, { promo: !c.promo }), c.promo ? "Você não recebe mais promoções." : "Combinado, avisamos das promoções.") } });
+  Object.assign(ACOES, { indique, usarInd: b => usar(b.dataset.v), entrar: () => cadastro(), cupom, lembrete, dados, usarSelos: () => usar(api.SELOS), querPromo: () => { const c = X.conta().dados; if (!c) return cadastro(); tenta(() => api.perfil(X.eu().id, { promo: !c.promo }), c.promo ? "Você não recebe mais promoções." : "Combinado, avisamos das promoções.") } });
   return { liga: x => X = x, cadastro, faixa, ligaFaixa, pinta, avisoGas };
 })();
