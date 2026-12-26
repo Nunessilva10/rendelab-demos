@@ -4,13 +4,15 @@
 :root{
   --fundo:#E9F0FC;--carta:#fff;--tinta:#0F2047;--tinta2:#43546D;--linha:#D8DFEA;--azul:#123C96;
   --chama:#F0561D;--ambar:#FFB23E;--gas:#FFE3D1;--agua:#CBE3FD;--mar:#1862C4;--ok:#14804A;--okc:#D6F3E1;--perigo:#C0342A;--perigoc:#FCE3E0;
-  --cta:linear-gradient(135deg,#FFB23E,#F9702B);--r:28px;--sombra:0 10px 30px #123C9612;--nav:calc(68px + env(safe-area-inset-bottom))
+  --cta:linear-gradient(135deg,#FFB23E,#F9702B);--r:28px;--sombra:0 10px 30px #123C9612;--pe:env(safe-area-inset-bottom);--nav:calc(68px + var(--pe))
 }
+/* Firefox no Android informa uma sobra no rodapé que não existe e a muda durante a rolagem (bug 2057232 da Mozilla): a barra crescia e encolhia. Só nele a sobra é zero. */
+@supports (-moz-appearance:none){:root{--pe:0px}}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 html{background:var(--fundo);-webkit-text-size-adjust:100%;scrollbar-width:thin;scrollbar-color:#A3B2C8 transparent}
 .quadro{scrollbar-width:none}.quadro::-webkit-scrollbar{display:none}
-body{font:500 15.5px/1.45 "Plus Jakarta Sans",system-ui,sans-serif;color:var(--tinta);background:var(--fundo);min-height:100dvh;overflow-x:clip;padding-bottom:calc(var(--nav) + 26px)}
+body{font:500 15.5px/1.45 "Plus Jakarta Sans",system-ui,sans-serif;color:var(--tinta);background:var(--fundo);min-height:100svh;overflow-x:clip;padding-bottom:calc(var(--nav) + 26px)}
 button,input,textarea{font:inherit;color:inherit}button{background:none;border:0;cursor:pointer}a{color:inherit}
 :focus-visible{outline:3px solid var(--chama);outline-offset:3px}.folha:focus{outline:0}
 .ico{flex:none;display:block}
@@ -126,16 +128,16 @@ details{margin-top:12px;border-top:1.5px solid var(--linha)}summary{display:flex
 /* 25/12/2026: caixa por período e lista de pedidos */
 .periodo{margin-top:18px}.periodo .op:not(.on){background:#fff}.toca{width:100%;text-align:left}.toca .ico{color:var(--tinta2)}.falta-sair .op b{font:700 18px/1 "Baloo 2",sans-serif}
 /* ---------- barra líquida, folha e aviso ---------- */
-#barra{position:fixed;left:0;right:0;bottom:0;height:calc(var(--nav) + 22px);z-index:30;clip-path:inset(-30px 0 0 0);pointer-events:none}
-#ondaSvg{position:absolute;left:0;top:0;width:100%;height:100px}#onda{fill:var(--azul)}#barra::after{content:"";position:absolute;inset:98px 0 0;background:var(--azul)}
+#barra{position:fixed;left:0;right:0;bottom:0;height:calc(var(--nav) + 22px);z-index:30;clip-path:inset(-30px 0 -160px 0);pointer-events:none}
+#ondaSvg{position:absolute;left:0;top:0;width:100%;height:100px}#onda{fill:var(--azul)}#barra::after{content:"";position:absolute;inset:98px 0 -160px;background:var(--azul)}/* o azul (e o branco da sacola) continua abaixo da tela para não abrir vão enquanto a barra do navegador se mexe */
 #bola{position:absolute;left:0;top:0;width:52px;height:52px;border-radius:50%;background:var(--cta);color:#3B1404;display:grid;place-items:center;will-change:transform}
-#barra>div{position:relative;max-width:600px;height:calc(100% - env(safe-area-inset-bottom));margin:0 auto;padding:22px 6px 0;display:flex}
+#barra>div{position:relative;max-width:600px;height:calc(100% - var(--pe));margin:0 auto;padding:22px 6px 0;display:flex}
 #barra button{position:relative;flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;padding-bottom:9px;font-size:12.5px;font-weight:600;color:#B6C5DC;pointer-events:auto}#barra button .ico{transition:opacity .25s,transform .25s}
 #barra .on{color:var(--ambar)}#barra .on .ico{opacity:0;transform:translateY(-10px)}
 .badge{position:absolute;top:4px;left:calc(50% + 5px);min-width:21px;height:21px;padding:0 6px;border-radius:99px;background:var(--chama);color:#2A0D02;font:800 12.5px/21px "Plus Jakarta Sans",sans-serif;text-align:center}#barra .on .badge{display:none}
 .toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translate(-50%,-20px);z-index:60;background:#FFE1A6;color:#3B1404;border-radius:99px;padding:13px 22px;font-weight:600;font-size:14.5px;line-height:1.3;width:max-content;max-width:calc(100% - 28px);text-align:center;opacity:0;visibility:hidden;transition:.22s;box-shadow:0 10px 30px #123C9659}.toast.on{opacity:1;visibility:visible;transform:translate(-50%,0)}
 .modal{position:fixed;inset:0;background:#08163A99;display:none;align-items:flex-end;justify-content:center;z-index:50}.modal.on{display:flex}body:has(.modal.on){overflow:hidden}
-.folha{background:var(--carta);border-radius:36px 36px 0 0;width:min(560px,100%);max-height:92dvh;overflow:auto;padding:12px 20px calc(22px + env(safe-area-inset-bottom));animation:sobe .3s cubic-bezier(.2,1,.4,1);scrollbar-width:none}.folha h2{margin:4px 2px 4px}.folha .escolhas,.folha .ops{margin-top:12px}.alca{width:44px;height:5px;border-radius:9px;background:#CBD4E2;margin:0 auto 14px}
+.folha{background:var(--carta);border-radius:36px 36px 0 0;width:min(560px,100%);max-height:92dvh;overflow:auto;padding:12px 20px calc(22px + var(--pe));animation:sobe .3s cubic-bezier(.2,1,.4,1);scrollbar-width:none}.folha h2{margin:4px 2px 4px}.folha .escolhas,.folha .ops{margin-top:12px}.alca{width:44px;height:5px;border-radius:9px;background:#CBD4E2;margin:0 auto 14px}
 @keyframes sobe{from{transform:translateY(60px);opacity:0}}
 @media(min-width:660px){.modal{align-items:center}.folha{border-radius:36px;padding-top:20px}.alca{display:none}}
 
@@ -168,8 +170,8 @@ details{margin-top:12px;border-top:1.5px solid var(--linha)}summary{display:flex
 .sempre .bol{background:#fff}.sempre:has(.bol){padding-left:13px}
 
 .volta{display:flex;align-items:center;gap:12px;padding-top:20px}.volta .bol{background:#fff;color:var(--tinta)}
-[data-tela="sacola"] #barra{visibility:hidden}[data-tela="sacola"]{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
-.fechar-pedido{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--carta);border-radius:30px 30px 0 0;box-shadow:0 -10px 30px #123C961f;padding:13px 18px calc(13px + env(safe-area-inset-bottom))}.fechar-pedido>div{max-width:564px;margin:0 auto;display:flex;align-items:center;gap:18px}.fechar-pedido strong{display:block;font:700 24px/1.1 "Baloo 2",sans-serif;white-space:nowrap}.fechar-pedido .btn{margin:0;flex:1}
+[data-tela="sacola"] #barra{visibility:hidden}[data-tela="sacola"]{padding-bottom:calc(112px + var(--pe))}
+.fechar-pedido::after{content:"";position:absolute;left:0;right:0;top:100%;height:160px;background:var(--carta)}.fechar-pedido{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--carta);border-radius:30px 30px 0 0;box-shadow:0 -10px 30px #123C961f;padding:13px 18px calc(13px + var(--pe))}.fechar-pedido>div{max-width:564px;margin:0 auto;display:flex;align-items:center;gap:18px}.fechar-pedido strong{display:block;font:700 24px/1.1 "Baloo 2",sans-serif;white-space:nowrap}.fechar-pedido .btn{margin:0;flex:1}
 .junto{display:flex;gap:8px;align-items:center}.junto input{flex:1;min-width:0;text-transform:uppercase}.junto input::placeholder{text-transform:none}.junto .mini{min-height:52px}.menos{color:var(--ok);font-weight:600}small.erro{color:var(--perigo);margin:0}.linha:only-child,.linha:last-child{border:0}
 
 .pontos{display:flex;gap:6px;margin:2px 2px 12px}.pontos i{height:6px;flex:1;border-radius:9px;background:#D9E0EB}.pontos .on{background:var(--cta)}
