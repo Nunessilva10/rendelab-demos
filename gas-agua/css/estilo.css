@@ -123,6 +123,8 @@ details{margin-top:12px;border-top:1.5px solid var(--linha)}summary{display:flex
 @media(min-width:760px){.cli #t-pedir .wrap,.cabeca header{max-width:900px}.vitrine{grid-template-columns:repeat(4,1fr)}}
 @media(max-width:359px){.horario{grid-template-columns:1fr 1fr}.chk{grid-column:1/-1}.sempre{flex-wrap:wrap}.prod .p{font-size:16px}}
 
+/* 25/12/2026: caixa por período e lista de pedidos */
+.periodo{margin-top:18px}.periodo .op:not(.on){background:#fff}.toca{width:100%;text-align:left}.toca .ico{color:var(--tinta2)}.falta-sair .op b{font:700 18px/1 "Baloo 2",sans-serif}
 /* ---------- barra líquida, folha e aviso ---------- */
 #barra{position:fixed;left:0;right:0;bottom:0;height:calc(var(--nav) + 22px);z-index:30;clip-path:inset(-30px 0 0 0);pointer-events:none}
 #ondaSvg{position:absolute;left:0;top:0;width:100%;height:100px}#onda{fill:var(--azul)}#barra::after{content:"";position:absolute;inset:98px 0 0;background:var(--azul)}
@@ -142,3 +144,46 @@ details{margin-top:12px;border-top:1.5px solid var(--linha)}summary{display:flex
 .hub-main{max-width:1240px;margin:0 auto;padding:6px 20px;display:grid;gap:14px}.rot{display:flex;align-items:center;gap:12px;background:#fff;border-radius:99px;padding:9px;box-shadow:var(--sombra)}.rot>span:nth-child(2){flex:1}.rot h2{margin:0;font-size:19px}.rot p{font-size:13.5px;color:var(--tinta2);line-height:1.3}.quadro-app{display:none}.hub-pe{text-align:center;color:var(--tinta2);font-size:14px;padding:12px 20px 22px}.hub-pe .lnk{display:inline-block}
 @media(min-width:1000px){.hub #cena{display:none}.hub-tit{margin-top:0;padding-top:20px;display:flex;align-items:baseline;gap:18px}.hub-main{grid-template-columns:repeat(3,minmax(0,390px));justify-content:center;gap:clamp(16px,3vw,44px)}.quadro-app{display:block;margin-top:12px;height:calc(100vh - 226px);min-height:470px;border-radius:44px;border:9px solid var(--azul);background:var(--azul);overflow:clip;box-shadow:0 24px 50px #123C9630}.quadro-app iframe{width:390px;border:0;transform-origin:0 0;display:block}.hub-pe{padding:4px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* ---------- v4 (25/12/2026): abertura, cadastro, promoções, benefícios e sacola com total fixo ---------- */
+#abertura{--x:50%;--y:34%;position:fixed;inset:0;z-index:99;background:var(--azul);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;cursor:pointer;animation:abre 2.35s linear forwards}
+@keyframes abre{0%,78%{clip-path:circle(150vmax at var(--x) var(--y));opacity:1;animation-timing-function:cubic-bezier(.6,0,.2,1)}97%{clip-path:circle(38px at var(--x) var(--y));opacity:1}100%{clip-path:circle(38px at var(--x) var(--y));opacity:0}}
+.ab-logo{position:relative;width:176px;height:176px;display:grid;place-items:center;animation:pousa .42s 1.5s cubic-bezier(.6,0,.2,1) forwards}@keyframes pousa{to{transform:translate(var(--dx,0),var(--dy,0)) scale(.432)}}.ab-logo svg{position:relative;width:176px;height:176px;overflow:visible}
+.ab-fogo{transform-box:fill-box;transform-origin:50% 100%;animation:fogo .85s .12s cubic-bezier(.2,1.5,.4,1) both,danca .5s 1s ease-in-out 2 alternate}.ab-miolo{transform-box:fill-box;transform-origin:50% 100%;animation:danca .3s .9s ease-in-out 4 alternate}
+.ab-gota{transform-box:fill-box;transform-origin:50% 100%;animation:gota .8s .38s both}
+@keyframes fogo{from{transform:scale(.15,0);opacity:0}}@keyframes danca{to{transform:scale(.95,1.07) skewX(-3deg)}}
+@keyframes gota{0%{transform:translateY(-150px) scale(.7,1.2);opacity:0;animation-timing-function:cubic-bezier(.5,0,.9,.6)}20%{opacity:1}55%{transform:none;animation-timing-function:ease-out}68%{transform:scale(1.16,.8)}84%{transform:scale(.95,1.08)}100%{transform:none}}
+.ab-onda{position:absolute;inset:26px;border-radius:50%;border:3px solid #7FC0FF;opacity:0;animation:ondinha .9s .84s ease-out}.ab-onda.dois{border-color:var(--ambar);animation-delay:.98s}@keyframes ondinha{0%{transform:scale(.5);opacity:.8}100%{transform:scale(1.75);opacity:0}}
+#abNome{font:700 27px/1.1 "Baloo 2",sans-serif;color:#fff;animation:nome .5s .95s cubic-bezier(.2,.9,.3,1) both,some .2s 1.45s forwards}@keyframes some{to{opacity:0}}@keyframes nome{from{transform:translateY(16px);opacity:0}}
+@media(prefers-reduced-motion:reduce){#abertura{display:none}}
+
+#cena{height:clamp(132px,30vw,270px)}#pedir h2{margin-top:16px;margin-bottom:10px}
+#barra button{font-size:12px}
+.mini.sec{background:#E3E9F2;color:var(--tinta)}.rotulo{font-size:13.5px;font-weight:600;color:var(--tinta2);margin:16px 4px 8px}
+.promos{display:flex;gap:10px;margin:14px -16px 0;padding:0 16px 6px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:16px;scrollbar-width:none}.promos::-webkit-scrollbar{display:none}
+.promo{position:relative;flex:none;width:min(326px,86%);min-height:106px;border-radius:var(--r);overflow:hidden;scroll-snap-align:start;text-align:left;display:flex;background:var(--gas)}.promo:only-child{width:100%}.promo.agua{background:var(--agua)}.promo.geral{background:var(--azul);color:#fff}
+.promo span{position:relative;z-index:1;flex:1;padding:12px 0 12px 19px;display:flex;flex-direction:column;align-items:flex-start;gap:3px}.promo b{font:700 19.5px/1.12 "Baloo 2",sans-serif}.promo small{color:inherit;opacity:.85}.promo em{margin-top:auto;font-style:normal;font-weight:700;font-size:13.5px;text-decoration:underline;text-underline-offset:4px}.promo.geral em{color:var(--ambar)}
+.promo i{flex:none;width:38%;align-self:stretch;position:relative}.promo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 45%;-webkit-mask-image:linear-gradient(90deg,transparent,#000 45%);mask-image:linear-gradient(90deg,transparent,#000 45%)}.promo.geral i{border-radius:60px 0 0 60px;overflow:hidden}.promo.geral img{-webkit-mask-image:none;mask-image:none}
+.bolinhas{display:flex;justify-content:center;gap:6px;margin-top:6px}.bolinhas i{width:7px;height:7px;border-radius:9px;background:#B4C2D8;transition:.2s}.bolinhas .on{width:20px;background:var(--azul)}
+.sempre .bol{background:#fff}.sempre:has(.bol){padding-left:13px}
+
+.volta{display:flex;align-items:center;gap:12px;padding-top:20px}.volta .bol{background:#fff;color:var(--tinta)}
+[data-tela="sacola"] #barra{visibility:hidden}[data-tela="sacola"]{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
+.fechar-pedido{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--carta);border-radius:30px 30px 0 0;box-shadow:0 -10px 30px #123C961f;padding:13px 18px calc(13px + env(safe-area-inset-bottom))}.fechar-pedido>div{max-width:564px;margin:0 auto;display:flex;align-items:center;gap:18px}.fechar-pedido strong{display:block;font:700 24px/1.1 "Baloo 2",sans-serif;white-space:nowrap}.fechar-pedido .btn{margin:0;flex:1}
+.junto{display:flex;gap:8px;align-items:center}.junto input{flex:1;min-width:0;text-transform:uppercase}.junto input::placeholder{text-transform:none}.junto .mini{min-height:52px}.menos{color:var(--ok);font-weight:600}small.erro{color:var(--perigo);margin:0}.linha:only-child,.linha:last-child{border:0}
+
+.pontos{display:flex;gap:6px;margin:2px 2px 12px}.pontos i{height:6px;flex:1;border-radius:9px;background:#D9E0EB}.pontos .on{background:var(--cta)}
+.tres-op .op{flex:1 1 auto;justify-content:center}input.codigo{font:700 30px "Baloo 2",sans-serif!important;letter-spacing:12px;text-align:center;padding-left:30px!important;min-height:66px!important;margin-top:16px}.lado{display:flex;justify-content:space-between}.lado .lnk{margin:4px 0 0}
+.caixa{background:#ECF0F7;border-radius:24px;padding:13px 16px;margin-top:16px}.fixo-campo{display:flex;align-items:center;justify-content:space-between;min-height:52px;padding:0 18px;border-radius:20px;background:#ECF0F7}.fixo-campo .lnk{margin:0}
+.valor{flex:none;min-width:70px;height:58px;padding:0 10px;border-radius:20px;display:grid;place-items:center;font:700 19px/1 "Baloo 2",sans-serif;background:var(--gas);color:#8A2A06;white-space:nowrap}.valor.agua{background:var(--agua);color:#082652}.valor.geral{background:var(--azul);color:var(--ambar)}.centro .valor{display:inline-grid;height:84px;min-width:130px;font-size:34px;border-radius:28px;margin:6px 0 12px}
+.cupom-cod{display:inline-block;font-weight:700;letter-spacing:2px;padding:7px 18px;border-radius:99px;border:2px dashed #97A6BC;margin-top:6px}.regras{list-style:none;margin-top:16px}.regras li{display:flex;gap:10px;padding:6px 4px}.regras .ico{color:var(--ok);margin-top:2px}
+.cup{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:13px 16px 13px 13px}.card.cup{margin-top:10px}.cup b{line-height:1.25}.usado{opacity:.6}
+.entrar,.ola{display:flex;align-items:center;gap:12px}.entrar{background:#FFEFD0}.ola{background:var(--azul);color:#fff;padding:20px}.ola small{color:#B6C5DC;font-size:14px}.ola .n b{font:700 21px/1.15 "Baloo 2",sans-serif}
+.selos{background:var(--azul);color:#fff}.selos h3{margin:0}.selos .topo span{font:700 18px "Baloo 2",sans-serif;color:var(--ambar)}.selos p{color:#D3DDEB;font-size:14.5px}.carimbos{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:14px 0}.carimbos i{aspect-ratio:1;border-radius:50%;display:grid;place-items:center;border:2px dashed #ffffff59;color:#9FB4DA}.carimbos .on{background:var(--cta);border:0;color:#3B1404}
+.lista{padding:6px 18px}.opc{width:100%;text-align:left;min-height:66px}.opc b{font-size:15.5px}.opc small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.opc>.ico{color:var(--tinta2)}
+.end-op{display:flex;align-items:center;gap:10px}.end-op .escolha{flex:1;min-width:0}.end-op .lnk{margin:0}.folha summary .ico{transition:transform .2s}.folha details[open] summary .ico{transform:rotate(90deg)}.folha details .sub{padding-bottom:14px}
+/* painel: promoções */
+.acao-topo{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:20px}.acao-topo h2{margin:0 4px}.dois-n{display:grid;grid-template-columns:1fr 1fr;gap:10px}.dois-n strong{display:block;font:700 28px/1.1 "Baloo 2",sans-serif}.prm{display:flex;align-items:center;gap:12px;padding:13px}.prm.off .valor,.prm.off .n{opacity:.5}.prm .n button{display:block;text-align:left;width:100%;min-height:44px}
+/* 25/12/2026, noite: melhorias do Luau (telefone, base de clientes, convite para instalar) */
+.telef{margin-top:14px;background:#fff}.npr .vz{display:inline-flex;min-height:38px;padding:6px 13px;font-size:13px;margin-top:6px}.npr .vz[hidden]{display:none}#listaCli{margin-top:6px}
+#convida{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--nav) + 26px);z-index:26;width:min(440px,calc(100% - 24px));display:flex;align-items:center;gap:11px;padding:11px 8px 11px 12px;border-radius:26px;background:#fff;box-shadow:0 12px 34px #123C9640;animation:pop .35s cubic-bezier(.2,1.2,.4,1)}#convida img{width:44px;height:44px;border-radius:14px}#convida b{font-size:14.5px;line-height:1.25}#convida .mini{padding:8px 14px}.fx{width:40px;height:44px;display:grid;place-items:center;color:var(--tinta2)}

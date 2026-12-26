@@ -14,12 +14,18 @@ const linhaEnd = e => e.rua + ", " + e.num + ", " + e.bairro;
 const qtdItens = p => p.itens.reduce((a, i) => a + i.qtd, 0);
 const resumo = p => p.itens.map(i => i.qtd + "x " + i.nome).join(", ");
 const paga = p => api.PAGAMENTOS[p.pag.tipo];
+const quanto = p => p.tipo === "pct" ? String(p.valor).replace(".", ",") + "%" : "R$ " + String(p.valor).replace(".", ",");
 const estrelas = n => '<span class="est" aria-label="' + n + ' de 5 estrelas">' + "★★★★★☆☆☆☆☆".slice(5 - n, 10 - n) + "</span>";
 
-const ERROS = { FECHADO: "A distribuidora fechou agora. Escolha um horário para agendar.", PRECO: "Um preço mudou. Confira o total e envie de novo.", SUMIU: "Isso não está mais disponível.", MUITOS: "Você já tem 3 pedidos abertos. Espere um deles chegar.", NOME: "Escreva seu nome.", ZAP: "Escreva o WhatsApp com DDD.", ENDERECO: "Preencha rua, número e bairro.", VAZIO: "Sua sacola está vazia.", QTD: "Cada item vai até " + api.MAX_QTD + " unidades por pedido.", AGENDA: "Esse horário não está mais disponível. Escolha outro.", PAGAMENTO: "Escolha como vai pagar.", TROCO: "O troco precisa ser para um valor maior que o total.", TARDE: "O entregador já saiu com o seu pedido.", MUDOU: "Isso mudou em outra tela. Já atualizei aqui.", JA_PEGO: "Outro entregador já pegou esse pedido.", CODIGO: "Código errado. Confira com o cliente.", TRAVOU: "Muitas tentativas erradas. Use a opção sem código.", VALOR: "Confira o valor.", MENOR: "Com vasilhame novo não pode custar menos que a troca.", PRAZO: "O prazo vai de 10 a 180 minutos.", HORARIO: "O horário de fechar precisa ser depois do de abrir.", DADOS: "Confira os dados preenchidos." };
-const msgErro = e => { const c = String(e && e.message || e); return c.startsWith("ESGOTOU:") ? c.slice(8) + " acabou de esgotar." : ERROS[c] || "Não deu certo. Tente de novo." };
+const ERROS = { FECHADO: "A distribuidora fechou agora. Escolha um horário para agendar.", PRECO: "Um preço mudou. Confira o total e envie de novo.", SUMIU: "Isso não está mais disponível.", MUITOS: "Você já tem 3 pedidos abertos. Espere um deles chegar.", NOME: "Escreva seu nome.", ZAP: "Escreva o WhatsApp com DDD.", ENDERECO: "Preencha rua, número e bairro.", VAZIO: "Sua sacola está vazia.", QTD: "Cada item vai até " + api.MAX_QTD + " unidades por pedido.", AGENDA: "Esse horário não está mais disponível. Escolha outro.", PAGAMENTO: "Escolha como vai pagar.", TROCO: "O troco precisa ser para um valor maior que o total.", TARDE: "O entregador já saiu com o seu pedido.", MUDOU: "Isso mudou em outra tela. Já atualizei aqui.", JA_PEGO: "Outro entregador já pegou esse pedido.", CODIGO: "Código errado. Confira com o cliente.", TRAVOU: "Muitas tentativas erradas. Use a opção sem código.", VALOR: "Confira o valor.", MENOR: "Com vasilhame novo não pode custar menos que a troca.", PRAZO: "O prazo vai de 10 a 180 minutos.", HORARIO: "O horário de fechar precisa ser depois do de abrir.", DADOS: "Confira os dados preenchidos.",
+  CADASTRO: "Confirme seu número para continuar.", CELULAR: "Para SMS, use um celular com DDD.", EMAIL: "Confira o e-mail.", CODCAD: "Código errado. Confira a mensagem.", VENCEU: "Esse código venceu. Peça outro.", MUITASCOD: "Muitas tentativas. Peça outro código.", ABERTO: "Você tem pedido em andamento. Espere a entrega para apagar.",
+  CUPOM: "Esse cupom não existe ou saiu do ar.", CUPOMFIM: "Esse cupom já venceu.", USADO: "Você já usou esse cupom.", SO1: "Esse cupom é só para o primeiro pedido.", SOGAS: "Esse desconto vale para gás. Coloque um botijão na sacola.", SOAGUA: "Esse desconto vale para água. Coloque um galão na sacola.", SEMSELO: "Ainda faltam selos para o prêmio.",
+  METODO: "Essa forma de pagamento não está disponível agora.", UMPAG: "Deixe pelo menos uma forma de pagamento ligada.", SEMITEM: "Escolha pelo menos um produto.", ZAPREPETE: "Já existe um cliente com esse número.",
+  TITULO: "Escreva o título da promoção.", NOMECUPOM: "O código usa de 3 a 15 letras ou números, sem espaço.", REPETIDO: "Já existe uma promoção com esse código.", PCT: "O desconto em % vai até 50.", MINIMO: "O pedido mínimo precisa ser pelo menos o dobro do desconto.", VALIDADE: "A validade precisa ser de hoje em diante.", MUITASPROMOS: "São no máximo 12 promoções. Apague uma antiga.", META: "O cartão vai de 3 a 12 selos.", PREMIO: "O prêmio vai de R$ 1 a R$ 100." };
+const comDado = c => /^(ESGOTOU|MIN):/.test(c);
+const msgErro = e => { const c = String(e && e.message || e); if (c.startsWith("MIN:")) { const [, v, cat] = c.split(":"); return "Faltam " + fmt(v) + (cat === "gas" ? " em gás" : cat === "agua" ? " em água" : "") + " para usar esse cupom." } return c.startsWith("ESGOTOU:") ? c.slice(8) + " acabou de esgotar." : ERROS[c] || "Não deu certo. Tente de novo." };
 /* roda uma ação da api; se a regra negar, mostra o motivo e devolve false */
-function tenta(f, ok) { try { const r = f(); if (ok) toast(ok); return r === undefined ? true : r } catch (e) { if (!ERROS[e.message] && !String(e.message).startsWith("ESGOTOU:")) console.error(e); toast(msgErro(e)); pintaTudo(); return false } }
+function tenta(f, ok) { try { const r = f(); if (ok) toast(ok); return r === undefined ? true : r } catch (e) { if (!ERROS[e.message] && !comDado(String(e.message))) console.error(e); toast(msgErro(e)); pintaTudo(); return false } }
 
 /* guarda de cada aparelho, separada do "banco" */
 const guarda = { ler(k, d) { try { const v = localStorage.getItem("gasagua:v2:" + k); return v ? JSON.parse(v) : d } catch (e) { return d } }, gravar(k, v) { try { localStorage.setItem("gasagua:v2:" + k, JSON.stringify(v)) } catch (e) {} } };
@@ -68,7 +74,7 @@ function toca() { if (!som || som.state !== "running") return false; const t = s
 /* ---------- barra líquida ---------- */
 let ABAS = [], bx = null, balvo = null, bid = 0, bl = 0;
 function montaBarra(abas) { ABAS = abas; $("#barra").innerHTML = '<span id="bola" aria-hidden="true"></span><svg id="ondaSvg" preserveAspectRatio="none" aria-hidden="true"><path id="onda"/></svg><div>' + abas.map(a => '<button data-a="ir" data-v="' + a.id + '">' + ico(a.ico, 25) + "<span>" + a.nome + '</span><i class="badge" hidden></i></button>').join("") + "</div>" }
-function pintaBarra() { ABAS.forEach(a => { const b = $('#barra [data-v="' + a.id + '"]'), n = a.conta ? a.conta() : 0, g = b.querySelector(".badge"), on = tela === a.id; b.classList.toggle("on", on); on ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"); g.hidden = !n; g.textContent = n }); moveBarra() }
+function pintaBarra() { ABAS.forEach(a => { const b = $('#barra [data-v="' + a.id + '"]'), n = a.conta ? a.conta() : 0, g = b.querySelector(".badge"), on = (ABAS.some(x => x.id === tela) ? tela : inicio) === a.id; b.classList.toggle("on", on); on ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"); g.hidden = !n; g.textContent = n }); moveBarra() }
 const onda = x => "M-90 22H" + (x - 58) + "C" + (x - 34) + " 22 " + (x - 36) + " 60 " + x + " 60S" + (x + 34) + " 22 " + (x + 58) + " 22H" + (bl + 90) + "V140H-90Z";
 function desenha(x, y, px) { $("#onda").setAttribute("d", onda(x)); $("#bola").style.transform = "translate(" + (px - 26) + "px," + y + "px)" }
 function moveBarra(ja) {
@@ -87,6 +93,27 @@ function moveBarra(ja) {
   })(t0);
 }
 addEventListener("resize", () => moveBarra(true));
+
+/* ---------- instalar na tela inicial (veio do cardápio do Luau) ---------- */
+let convite = null, instalou = false;
+const semInstalar = () => emQuadro || instalou || !/^https?:$/.test(location.protocol) || matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+addEventListener("beforeinstallprompt", e => { e.preventDefault(); convite = e });
+addEventListener("appinstalled", () => { instalou = true; convite = null; pintaTudo() });
+/* convite para instalar, como no Luau: só no celular, depois de 45 segundos de uso, sem sacola nem pedido aberto, até 3 vezes e com 14 dias entre elas */
+const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
+function convidaInstalar(livre) {
+  setInterval(() => {
+    const g = guarda.ler("convite", { n: 0, em: 0 }); if ($("#convida") || !(convite || IOS) || semInstalar() || !matchMedia("(pointer:coarse)").matches || g.n >= 3 || Date.now() - g.em < 14 * 864e5 || performance.now() < 45e3 || aberta() || !livre()) return;
+    guarda.gravar("convite", { n: g.n + 1, em: Date.now() }); const d = document.createElement("div"); d.id = "convida"; d.innerHTML = '<img src="icones/cliente.svg" alt=""><span class="n"><b>Tenha o app na tela inicial</b><small>Na próxima vez, é só tocar no ícone</small></span><button class="mini">Instalar</button><button class="fx" aria-label="Fechar">' + ico("x", 20) + "</button>";
+    d.querySelector(".mini").onclick = () => { d.remove(); ACOES.instalar() }; d.querySelector(".fx").onclick = () => d.remove(); document.body.appendChild(d);
+  }, 3000);
+}
+const linhaInstalar = () => semInstalar() ? "" : '<button class="lnk" data-a="instalar">Colocar este app na tela inicial</button>';
+ACOES.instalar = () => {
+  if (convite) { const c = convite; convite = null; c.prompt(); return }
+  const ios = IOS, dentro = /Instagram|FBAN|FBAV/.test(navigator.userAgent);
+  abrir("<h2>Colocar na tela inicial</h2><p class=\"sub\">" + (dentro ? "Aqui dentro do Instagram ou do Facebook não dá. Abra este link no " + (ios ? "Safari" : "Chrome") + " e tente de novo." : ios ? "Toque em Compartilhar e depois em Adicionar à Tela de Início." : "Abra o menu do navegador, nos três pontinhos, e toque em Instalar app ou Adicionar à tela inicial.") + '</p><button class="btn" data-a="fechar">Entendi</button>', "Colocar na tela inicial");
+};
 
 /* ---------- partida ---------- */
 function comeca(primeira, pinta, abas) {

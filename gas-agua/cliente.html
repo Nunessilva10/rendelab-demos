@@ -15,16 +15,20 @@
 <link rel="stylesheet" href="css/estilo.css">
 </head>
 <body class="cli">
+<div id="abertura" aria-hidden="true"><div class="ab-logo"><i class="ab-onda"></i><i class="ab-onda dois"></i><svg viewBox="0 0 128 128" fill="none"><g transform="translate(9.6 10) scale(.83)"><g class="ab-fogo"><path d="M52 26C52 26 28 50.5 28 71C28 84.8 39 96 52.8 96C62.5 96 71 90.4 75 82.2C66.8 83.2 59.500 76.800 59.500 68C59.500 58.600 66 51.200 68.500 46.800C64.800 39 58.200 31.800 52 26Z" fill="#FF7A33"/><path class="ab-miolo" d="M49.500 58C49.500 58 39 67.500 39 76.200C39 82.100 43.700 86.800 49.500 86.800C55.300 86.800 60 82.100 60 76.200C60 67.500 49.500 58 49.500 58Z" fill="#FFC562"/></g><g class="ab-gota"><path d="M84 38C84 38 66 58.200 66 72.500C66 82.700 74.100 91 84 91C93.900 91 102 82.700 102 72.500C102 58.200 84 38 84 38Z" fill="#7FC0FF"/><path d="M77.500 72.500C77.500 76.600 80.400 80.100 84.200 80.800" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/></g></g></svg></div><p id="abNome">Gás &amp; Água do Bairro</p></div>
 <div class="demo">Demonstração da Rendelab <a href="index.html">Menu</a></div>
 <div class="cabeca"><div id="cena"><img src="img/capa.jpg" alt=""></div>
 <header><img class="logo" src="icones/cliente.svg" alt=""><div><h1 id="nomeLoja"></h1><button class="status" data-a="lojaInfo"><i class="dot" id="dot"></i><span id="aberto"></span><span class="so">Ver endereço e horário</span></button></div></header></div>
 <main>
 <section class="tela" id="t-pedir"><div class="wrap" id="pedir"></div></section>
-<section class="tela" id="t-sacola"><div class="wrap"><h1 class="tit">Sua sacola</h1><div id="sacola"></div></div></section>
+<section class="tela" id="t-sacola"><div class="wrap"><div class="volta"><button class="bol" data-a="ir" data-v="pedir" aria-label="Voltar">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><h1>Sua sacola</h1></div><div id="sacola"></div></div></section>
 <section class="tela" id="t-pedidos"><div class="wrap"><h1 class="tit">Seus pedidos</h1><div id="pedidos"></div></div></section>
+<section class="tela" id="t-beneficios"><div class="wrap"><h1 class="tit">Benefícios</h1><div id="beneficios"></div></div></section>
 <section class="tela" id="t-conta"><div class="wrap"><h1 class="tit">Sua conta</h1><div id="conta"></div></div></section>
 </main>
 <button class="ver-sacola" id="verSacola" data-a="ir" data-v="sacola" hidden></button>
+<div class="fechar-pedido" id="rodape" hidden></div>
 <nav id="barra" aria-label="Navegação"></nav>
 <div class="toast" id="toast" role="status"></div>
 <div class="modal" id="modal" role="dialog" aria-modal="true"><div class="folha" id="folha" tabindex="-1"></div></div>
@@ -34,6 +38,7 @@
 <script src="js/api.js"></script>
 <script src="js/base.js"></script>
 <script src="js/mapa.js"></script>
+<script src="js/clube.js"></script>
 <script src="js/cliente.js"></script>
 </body>
 </html>

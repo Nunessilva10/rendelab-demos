@@ -30,7 +30,7 @@
 
   function entreguei(b) {
     const p = D.meus.find(x => x.id === b.dataset.id); if (!p) return; let cod = "";
-    if (!D.pedeCodigo) { abrir("<h2>Confirmar entrega</h2>" + cobra(p) + '<button class="btn ok grande" id="simE">Recebi e entreguei</button><button class="btn sec" data-a="fechar">Voltar</button>', "Confirmar entrega"); $("#simE").onclick = () => { if (tenta(() => api.entregar(id, p.id, "", ""), "Entrega concluída!")) fechar() }; return }
+    if (!D.pedeCodigo || p.tel) { abrir("<h2>Confirmar entrega</h2>" + cobra(p) + '<button class="btn ok grande" id="simE">Recebi e entreguei</button><button class="btn sec" data-a="fechar">Voltar</button>', "Confirmar entrega"); $("#simE").onclick = () => { if (tenta(() => api.entregar(id, p.id, "", ""), "Entrega concluída!")) fechar() }; return }
     abrir('<div class="centro"><h2>Peça o código ao cliente</h2><p class="sub">São 4 números que aparecem no app dele.</p><div class="digitos" aria-live="polite">' + "<i></i>".repeat(4) + '</div></div><div class="teclado">' + [1, 2, 3, 4, 5, 6, 7, 8, 9, "", 0, "x"].map(n => n === "" ? "<span></span>" : '<button data-k="' + n + '"' + (n === "x" ? ' aria-label="Apagar">' + ico("chevronLeft", 26) : ">" + n) + "</button>").join("") + "</div>" + cobra(p) + '<button class="lnk" id="semcod">Cliente está sem o código</button>', "Código da entrega");
     const ve = () => $$("#folha .digitos i").forEach((x, i) => { x.textContent = cod[i] || ""; x.classList.toggle("on", i === cod.length) }); ve();
     $$("#folha [data-k]").forEach(x => x.onclick = () => {
