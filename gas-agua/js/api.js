@@ -3,7 +3,8 @@
  * (Supabase), porque regra que roda no navegador pode ser burlada por quem sabe mexer nele.
  * As telas nunca gravam direto: pedem para a api, e cada app recebe só o que precisa ver. */
 const api = (function () {
-  const CHAVE = "gasagua:v2:banco", ouvintes = new Set();
+  /* a chave leva a versão dos dados: assim uma aba antiga aberta não apaga os dados da nova. Ao mudar o "v" do exemplo, mude aqui também */
+  const CHAVE = "gasagua:v2:banco7", ouvintes = new Set();
   const MIN = 6e4, DIA = 864e5, MAX_QTD = 10, MAX_ABERTOS = 3, MAX_TENTATIVAS = 5;
   const FAIXAS = { manha: { nome: "Manhã", ini: 8, fim: 12 }, tarde: { nome: "Tarde", ini: 13, fim: 17 }, noite: { nome: "Noite", ini: 18, fim: 20 } };
   const PAGAMENTOS = { pix: "Pix na entrega", dinheiro: "Dinheiro", cartao: "Cartão na maquininha" };

@@ -39,7 +39,7 @@ const aberta = () => $("#modal").classList.contains("on");
 let voltaFoco = null;
 function abrir(html, rotulo) {
   if (!aberta()) voltaFoco = document.activeElement;
-  $("#folha").innerHTML = '<div class="alca" aria-hidden="true"></div>' + html; $("#modal").setAttribute("aria-label", rotulo || "Detalhes"); $("#modal").classList.add("on"); $("#folha").scrollTop = 0; $("#folha").focus({ preventScroll: true }); historico();
+  $("#folha").innerHTML = '<div class="alca" aria-hidden="true"></div><div class="topo-x"><button class="fecha" data-a="fechar" aria-label="Fechar">' + ico("x", 20) + "</button></div>" + html; $("#modal").setAttribute("aria-label", rotulo || "Detalhes"); $("#modal").classList.add("on"); $("#folha").scrollTop = 0; $("#folha").focus({ preventScroll: true }); historico();
 }
 function fechar() { $("#modal").classList.remove("on"); $("#folha").innerHTML = ""; if (voltaFoco && voltaFoco.isConnected) voltaFoco.focus({ preventScroll: true }); historico() }
 function mostra(t) { const mudou = t !== tela; tela = t; $$(".tela").forEach(x => x.classList.toggle("on", x.id === "t-" + t)); document.body.dataset.tela = t; pintaTudo(true); if (mudou) scrollTo(0, 0) }
@@ -54,6 +54,14 @@ addEventListener("keydown", e => {
   if (!aberta()) return; if (e.key === "Escape") return fechar();
   if (e.key === "Tab") { const f = [...$("#folha").querySelectorAll("button:not(:disabled),input,select,textarea,a[href]")]; if (!f.length) return; const a = document.activeElement; if (e.shiftKey && (a === f[0] || a === $("#folha"))) { e.preventDefault(); f[f.length - 1].focus() } else if (!e.shiftKey && a === f[f.length - 1]) { e.preventDefault(); f[0].focus() } }
 });
+
+/* puxar a janela para baixo, pela parte de cima, também fecha */
+(function () {
+  const f = $("#folha"); if (!f) return; let y0 = null, d = 0;
+  f.addEventListener("touchstart", e => { const y = e.touches[0].clientY; y0 = e.touches.length === 1 && f.scrollTop <= 0 && y - f.getBoundingClientRect().top < 56 && !e.target.closest("button,input") ? y : null; d = 0 }, { passive: true });
+  f.addEventListener("touchmove", e => { if (y0 === null) return; d = Math.max(0, e.touches[0].clientY - y0); f.style.transform = d ? "translateY(" + d + "px)" : "" }, { passive: true });
+  const solta = () => { if (y0 === null) return; y0 = null; f.style.transform = ""; if (d > 80) fechar() }; f.addEventListener("touchend", solta); f.addEventListener("touchcancel", solta);
+})();
 
 /* repinta sem atrapalhar quem está digitando */
 let ficou = false;

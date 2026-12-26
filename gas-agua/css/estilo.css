@@ -202,3 +202,7 @@ details{margin-top:12px;border-top:1.5px solid var(--linha)}summary{display:flex
 .filtros{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.filtros .op{background:#fff}.filtros .op.on{background:var(--azul)}.prodp .lnk{margin:2px auto 0}.off-e{opacity:.6}
 @media(max-width:359px){.foto-p{flex-direction:column;align-items:stretch}.foto-p img{align-self:center}}
 select{width:100%;min-height:52px;padding:12px 14px;border-radius:20px;border:2px solid transparent;background:#ECF0F7;font:inherit;font-size:16px;color:inherit}select:focus{outline:0;border-color:var(--chama)}
+
+/* v5.1: toda janela tem X para fechar */
+.topo-x{position:sticky;top:0;height:0;z-index:950;display:flex;justify-content:flex-end}.fecha{flex:none;width:44px;height:44px;margin:-8px -6px 0 0;border-radius:50%;background:#E3E9F2;color:var(--tinta);display:grid;place-items:center;box-shadow:0 2px 8px #08163a26}
+.folha>h2,.folha .topo-x+h2{padding-right:46px}.folha>.centro h2{padding:0 44px}.folha .pontos{margin-right:52px}
