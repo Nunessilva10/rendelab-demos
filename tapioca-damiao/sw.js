@@ -1,4 +1,4 @@
-const C = "demo-tapioca-c50ab382";
+const C = "demo-tapioca-ff-20261226";
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(C).then(c => c.addAll(["./", "./icon.svg", "./manifest.webmanifest"])));
   self.skipWaiting();
