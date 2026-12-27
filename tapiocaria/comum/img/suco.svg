@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="bg" cx=".5" cy=".38" r=".72">
+      <stop offset="0" stop-color="#613312"/>
+      <stop offset="1" stop-color="#1c0a04"/>
+    </radialGradient>
+    <linearGradient id="juice" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffcf33"/>
+      <stop offset=".5" stop-color="#ff981a"/>
+      <stop offset="1" stop-color="#e05c00"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <ellipse cx="256" cy="434" rx="165" ry="36" fill="#00000077"/>
+  <!-- Straw -->
+  <path d="M294 210 L356 66 L392 78" fill="none" stroke="#2ecc71" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Orange wheel on rim -->
+  <circle cx="332" cy="148" r="46" fill="#ff8c00" stroke="#ffe7a3" stroke-width="5"/>
+  <circle cx="332" cy="148" r="36" fill="#ffb833"/>
+  <path d="M332 112 V184 M296 148 H368 M306 122 L358 174 M358 122 L306 174" stroke="#fff3cc" stroke-width="3"/>
+  <!-- Glass -->
+  <path d="M162 140 H342 L314 418 H190 Z" fill="#ffffff1e" stroke="#ffffff77" stroke-width="5"/>
+  <path d="M170 184 H334 L310 410 H194 Z" fill="url(#juice)"/>
+  <!-- Foam/pulp top -->
+  <ellipse cx="252" cy="184" rx="82" ry="12" fill="#ffe580"/>
+  <!-- Ice cubes -->
+  <rect x="200" y="176" width="44" height="42" rx="9" fill="#fff7d6" opacity=".62" transform="rotate(-12 222 197)"/>
+  <rect x="258" y="182" width="42" height="40" rx="9" fill="#fff7d6" opacity=".55" transform="rotate(15 279 202)"/>
+  <!-- Passion fruit pulp & seeds accent -->
+  <g fill="#3d1705" opacity=".75">
+    <ellipse cx="222" cy="242" rx="4" ry="2.5" transform="rotate(20 222 242)"/>
+    <ellipse cx="272" cy="276" rx="4" ry="2.5" transform="rotate(-15 272 276)"/>
+    <ellipse cx="242" cy="318" rx="4" ry="2.5" transform="rotate(10 242 318)"/>
+    <ellipse cx="282" cy="348" rx="3.5" ry="2" transform="rotate(-25 282 348)"/>
+  </g>
+  <!-- Glass highlight & condensation drops -->
+  <path d="M186 154 L204 402" stroke="#ffffff" stroke-width="9" stroke-linecap="round" opacity=".28"/>
+  <g fill="#fff8ec" opacity=".7">
+    <circle cx="232" cy="264" r="3.5"/><circle cx="292" cy="296" r="4"/><circle cx="212" cy="348" r="3"/>
+  </g>
+  <ellipse cx="252" cy="140" rx="90" ry="13" fill="none" stroke="#ffffffaa" stroke-width="4"/>
+</svg>

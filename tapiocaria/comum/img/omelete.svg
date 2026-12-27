@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="bg" cx=".5" cy=".42" r=".7">
+      <stop offset="0" stop-color="#5c2b17"/>
+      <stop offset="1" stop-color="#1e0b05"/>
+    </radialGradient>
+    <linearGradient id="board" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#6b3b22"/>
+      <stop offset="1" stop-color="#3a1c0d"/>
+    </linearGradient>
+    <linearGradient id="egg" x1=".2" y1="0" x2=".8" y2="1">
+      <stop offset="0" stop-color="#ffe066"/>
+      <stop offset=".55" stop-color="#f7b731"/>
+      <stop offset="1" stop-color="#d4800b"/>
+    </linearGradient>
+    <linearGradient id="eggFold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff099"/>
+      <stop offset="1" stop-color="#e89c14"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <ellipse cx="256" cy="400" rx="205" ry="62" fill="#00000066"/>
+  <rect x="44" y="255" width="424" height="145" rx="34" fill="url(#board)" stroke="#8a5233" stroke-width="4"/>
+  <path d="M68 292 H444 M80 340 H430 M95 375 H415" stroke="#2d1408" stroke-width="3" opacity=".35"/>
+  <!-- Omelet shadow -->
+  <ellipse cx="258" cy="312" rx="164" ry="48" fill="#140702aa"/>
+  <!-- Omelet back / filling -->
+  <path d="M104 282 Q256 226 408 282 Q390 342 256 350 Q124 342 104 282 Z" fill="#c76d08"/>
+  <!-- Melted cheese & shredded chicken inside fold -->
+  <path d="M126 278 Q175 246 220 266 Q268 240 315 266 Q356 248 392 276 Q340 302 256 306 Q172 302 126 278 Z" fill="#fff3b0"/>
+  <g fill="#f0c27b">
+    <ellipse cx="182" cy="272" rx="18" ry="8" transform="rotate(-12 182 272)"/>
+    <ellipse cx="238" cy="264" rx="22" ry="9" transform="rotate(8 238 264)"/>
+    <ellipse cx="298" cy="268" rx="20" ry="8" transform="rotate(-6 298 268)"/>
+    <ellipse cx="344" cy="276" rx="15" ry="7" transform="rotate(14 344 276)"/>
+  </g>
+  <!-- Tomato cubes & herbs -->
+  <rect x="196" y="262" width="14" height="12" rx="3" fill="#d62b1f" transform="rotate(18 203 268)"/>
+  <rect x="272" y="256" width="14" height="12" rx="3" fill="#d62b1f" transform="rotate(-15 279 262)"/>
+  <rect x="322" y="268" width="12" height="11" rx="3" fill="#e03a2d" transform="rotate(10 328 273)"/>
+  <path d="M214 260 q8 -12 18 -6 q-6 12 -18 6z M254 252 q10 -12 20 -4 q-8 12 -20 4z M308 258 q9 -10 17 -3 q-7 11 -17 3z" fill="#3bb54a"/>
+  <!-- Front folded golden omelet -->
+  <path d="M98 282 Q130 165 258 165 Q388 165 414 282 Q342 325 256 325 Q170 325 98 282 Z" fill="url(#egg)"/>
+  <path d="M116 274 Q146 184 256 184 Q366 184 396 274 Q326 308 256 308 Q186 308 116 274 Z" fill="url(#eggFold)" opacity=".7"/>
+  <!-- Golden grill speckles -->
+  <g fill="#b56107" opacity=".45">
+    <ellipse cx="195" cy="224" rx="18" ry="8" transform="rotate(-18 195 224)"/>
+    <ellipse cx="285" cy="216" rx="22" ry="9" transform="rotate(14 285 216)"/>
+    <ellipse cx="242" cy="252" rx="16" ry="7"/>
+    <ellipse cx="332" cy="248" rx="14" ry="6" transform="rotate(-10 332 248)"/>
+  </g>
+  <!-- Fresh parsley garnish on top -->
+  <g fill="#42c956" stroke="#1e6e29" stroke-width="2">
+    <path d="M248 188 q-18 -20 -4 -30 q16 6 4 30z"/>
+    <path d="M254 188 q18 -22 28 -8 q-12 18 -28 8z"/>
+    <path d="M250 190 q-28 -4 -26 -18 q18 -2 26 18z"/>
+  </g>
+</svg>
