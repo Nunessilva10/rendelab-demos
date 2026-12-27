@@ -87,7 +87,6 @@ textarea{resize:none}
 /* categorias fixas no topo */
 .barcat{display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:10;padding:10px 0}
 .cats{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;flex:1;min-width:0}
-.lupa{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center}.lupa svg{width:22px;height:22px}
 .cats::-webkit-scrollbar,.dest::-webkit-scrollbar{display:none}
 .cat{flex:0 0 auto;min-height:42px;padding:8px 16px;border-radius:99px;font-family:"Anton",sans-serif;font-weight:700;font-size:14px}
 
@@ -96,7 +95,7 @@ textarea{resize:none}
 /* VERSAO A · papel */
 .papel{background:radial-gradient(ellipse at 20% 0%,#fff6e0 0%,transparent 60%),radial-gradient(ellipse at 90% 100%,#d6bd8a 0%,transparent 55%),var(--papel);color:var(--tinta);border-radius:var(--r);padding:18px 16px 20px;margin-top:14px;box-shadow:inset 0 0 40px #8a6a3a55,0 20px 40px #0008}
 .papel .cab{text-align:center;font-family:"Anton",sans-serif;font-size:34px;line-height:1}
-.papel .barcat{margin:8px -16px 0;padding:10px 12px 10px 16px;background:#f3e6c9}.papel .lupa{background:var(--tinta);color:var(--papel)}
+.papel .barcat{margin:8px -16px 0;padding:10px 12px 10px 16px;background:#f3e6c9}
 .pisca{animation:pisca2 .6s 3}@keyframes pisca2{50%{background:#FFCC0088}}
 .papel .cat{border:1.5px solid #2B130B40}
 .papel .cat.on{background:var(--tinta);color:var(--papel)}
@@ -113,7 +112,7 @@ textarea{resize:none}
 .selo{font-size:11.5px;font-weight:700;background:var(--perigo);color:#fff;padding:3px 8px;border-radius:7px;white-space:nowrap}
 
 /* VERSAO B · fotos */
-[data-v="B"] .barcat{background:var(--noite);margin:0 -18px;padding:10px 14px 10px 18px}[data-v="B"] .lupa{background:#43200f;color:var(--ambar)}
+[data-v="B"] .barcat{background:var(--noite);margin:0 -18px;padding:10px 18px}
 [data-v="B"] .cat{background:#43200f;color:var(--txt)}
 [data-v="B"] .cat.on{background:var(--ambar);color:#2b1a05}
 [data-v="B"] h3{font-family:"Anton",sans-serif;font-size:20px;letter-spacing:.8px;color:var(--papel);margin:22px 0 12px;scroll-margin-top:66px}

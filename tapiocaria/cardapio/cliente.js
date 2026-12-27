@@ -63,10 +63,10 @@
   function pintaCardapio() {
     if (!E.cfg) { $("#menu").innerHTML = '<div class="card vazio"><b>Carregando o cardápio</b>Só um instante.</div>'; return }
     const cats = E.cfg.categorias.filter(c => E.menu.some(i => i.cat === c)), dest = E.menu.filter(i => i.destaque).sort((a, b) => a.destaque - b.destaque);
-    $("#menu").innerHTML = '<button class="procura" id="procura">' + LUPA + '<span>Buscar por nome ou número</span></button><div class="barcat"><div class="cats">' + cats.map((c, n) => '<button class="cat' + (n ? "" : " on") + '" data-cat="' + n + '">' + esc(c) + "</button>").join("") + '</div><button class="lupa" id="lupa" aria-label="Buscar no cardápio">' + LUPA + "</button></div>" +
+    $("#menu").innerHTML = '<button class="procura" id="procura">' + LUPA + '<span>Buscar por nome ou número</span></button><div class="barcat"><div class="cats">' + cats.map((c, n) => '<button class="cat' + (n ? "" : " on") + '" data-cat="' + n + '">' + esc(c) + "</button>").join("") + '</div></div>' +
       (dest.length ? '<h3>Destaques da casa</h3><div class="dest">' + dest.map(i => '<div class="dcard' + (i.esgotado ? " esgot" : "") + '"><button class="ver" data-ver="' + i.id + '"><img src="' + esc(foto(i)) + '" alt=""><span class="n">' + esc(i.nome) + '</span><span class="p">' + (i.esgotado ? "Esgotado" : fmt(i.preco)) + "</span></button>" + mais(i) + "</div>").join("") + "</div>" : "") +
       cats.map(secao).join("") + '<p class="ilus">Fotos ilustrativas.</p>';
-    $("#lupa").onclick = $("#procura").onclick = abreBusca;
+    $("#procura").onclick = abreBusca;
     $$("[data-todas]").forEach(b => b.onclick = () => { const y = scrollY; inteiras.add(b.dataset.todas); pintaCardapio(); scrollTo(0, y) });
     $$("[data-cat]").forEach(b => b.onclick = () => { $$("[data-cat]").forEach(x => x.classList.toggle("on", x === b)); document.getElementById("c" + b.dataset.cat).scrollIntoView({ behavior: "smooth", block: "start" }) });
     $$("[data-ver],[data-um]").forEach(b => b.onclick = () => { const i = item(b.dataset.ver || b.dataset.um); i.esgotado ? toast(i.nome + " esgotou por hoje.") : ficha(i) });
