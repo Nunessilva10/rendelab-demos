@@ -56,6 +56,10 @@
     </div>
   </div>
 
+  <!-- Atalho para a página de produtos, preços e fotos (mesmo token do link). -->
+  <a id="link-produtos" hidden style="display:block;margin:0;padding:14px 18px;background:#2A003D;color:#fff;font-weight:800;text-align:center;text-decoration:none">Preencher produtos, preços e fotos →</a>
+  <script>(function(){var q=new URLSearchParams(location.search);if(q.get('p')==='conect-grafica'&&q.get('k')){var a=document.getElementById('link-produtos');a.href='../conect-grafica-produtos/'+location.search;a.hidden=false}else document.getElementById('link-produtos').style.display='none'})()</script>
+
   <!-- O app é montado aqui pelo app.js (estado inicial: carregando). -->
   <main id="app" class="app" tabindex="-1" aria-busy="true">
     <div class="tela-estado tela-carregando" role="status" aria-live="polite">
