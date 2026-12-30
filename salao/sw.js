@@ -1,0 +1,8 @@
+/* Abre sem internet depois da primeira vez. Ao publicar mudança, trocar o número. */
+const V = "salao-1", ARQ = ["./", "index.html", "css/estilo.css", "fontes/geist.woff2", "icones/icone-192.png", "js/icones.js", "js/regras.js", "js/dados.js", "js/base.js", "js/cliente.js", "js/dono.js", "js/inicio.js", "img/capa.webp", "img/i-along-1.webp", "img/i-along-2.webp", "img/i-cachos-1.webp", "img/i-cachos-2.webp", "img/i-cilios-1.webp", "img/i-cor-1.webp", "img/i-cor-2.webp", "img/i-cor-3.webp", "img/i-corte-1.webp", "img/i-corte-2.webp", "img/i-corte-3.webp", "img/i-decorada-1.webp", "img/i-decorada-2.webp", "img/i-decorada-3.webp", "img/i-escova-1.webp", "img/i-escova-2.webp", "img/i-mao-1.webp", "img/i-mao-2.webp", "img/i-sobr-1.webp", "img/pro-dandara.webp", "img/pro-jessica.webp", "img/pro-marina.webp", "img/s-alongamento.webp", "img/s-cachos.webp", "img/s-cilios.webp", "img/s-coloracao.webp", "img/s-corte.webp", "img/s-decorada.webp", "img/s-escova.webp", "img/s-hidratacao.webp", "img/s-mao.webp", "img/s-pe.webp", "img/s-sobrancelha.webp"];
+self.addEventListener("install", e => e.waitUntil(caches.open(V).then(c => c.addAll(ARQ)).then(() => self.skipWaiting())));
+self.addEventListener("activate", e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith("salao-") && x !== V).map(x => caches.delete(x)))).then(() => self.clients.claim())));
+self.addEventListener("fetch", e => {
+  if (e.request.method !== "GET" || new URL(e.request.url).origin !== location.origin) return;
+  e.respondWith(fetch(e.request).then(r => { if (r.ok) { const c = r.clone(); caches.open(V).then(k => k.put(e.request, c)) } return r }).catch(() => caches.match(e.request, { ignoreSearch: true })));
+});
